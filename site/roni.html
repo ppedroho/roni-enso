@@ -1,0 +1,1019 @@
+<meta charset="utf-8">
+<title>RONI — ENSO Index, 1950–2026</title>
+<style>
+  :root {
+    /* Neutral slate-blue palette, matching index.html/weather.html. --nino/--nina/
+       --olr/--sst/--soi/--map-* are functional (data encoding), not brand
+       identity, so kept as-is -- --neutral is the one exception, updated
+       alongside --ink-mute since it's a neutral, not a data-series color. */
+    --page: #E2E8EE;
+    --surface: #FFFFFF;
+    --ink: #171E23;
+    --ink-2: #3A444C;
+    --ink-mute: #6B767E;
+    --grid: #C7D0D8;
+    --axis: #9CA9B3;
+    --nino: #c0392f;
+    --nino-fill: rgba(192, 57, 47, 0.14);
+    --nina: #1c5cab;
+    --nina-fill: rgba(28, 92, 171, 0.14);
+    --neutral: #6B767E;
+    --border: rgba(23, 30, 35, 0.12);
+    --soi: #2a78d6;
+    --olr: #eb6834;
+    --sst: #1baf7a;
+    --proj-band: rgba(28, 92, 171, 0.12);
+    --map-bg: #eef2f6;
+    --map-outline: #8892a0;
+    --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      --page: #0e1216;
+      --surface: #232a30;
+      --ink: #e8edf0;
+      --ink-2: #b8c0c6;
+      --ink-mute: #7f8890;
+      --grid: #2c3438;
+      --axis: #434f52;
+      --nino: #e66767;
+      --nino-fill: rgba(230, 103, 103, 0.16);
+      --nina: #3987e5;
+      --nina-fill: rgba(57, 135, 229, 0.16);
+      --neutral: #7f8890;
+      --border: rgba(255, 255, 255, 0.12);
+      --soi: #3987e5;
+      --olr: #d95926;
+      --sst: #199e70;
+      --proj-band: rgba(57, 135, 229, 0.16);
+      --map-bg: #0d171a;
+      --map-outline: #4a5a58;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page: #0e1216;
+    --surface: #232a30;
+    --ink: #e8edf0;
+    --ink-2: #b8c0c6;
+    --ink-mute: #7f8890;
+    --grid: #2c3438;
+    --axis: #434f52;
+    --nino: #e66767;
+    --nino-fill: rgba(230, 103, 103, 0.16);
+    --nina: #3987e5;
+    --nina-fill: rgba(57, 135, 229, 0.16);
+    --neutral: #7f8890;
+    --border: rgba(255, 255, 255, 0.12);
+    --soi: #3987e5;
+    --olr: #d95926;
+    --sst: #199e70;
+    --proj-band: rgba(57, 135, 229, 0.16);
+    --map-bg: #0d171a;
+    --map-outline: #4a5a58;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.45;
+  }
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .site-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .site-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ink-2);
+    text-decoration: none;
+    padding: 6px 11px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    transition: border-color 120ms ease, color 120ms ease;
+  }
+  .site-nav a:hover {
+    border-color: var(--ink-mute);
+    color: var(--ink);
+  }
+  .site-nav .sep {
+    color: var(--ink-mute);
+  }
+
+  header.top {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+  h1 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .subtitle {
+    color: var(--ink-2);
+    font-size: 14px;
+    max-width: 65ch;
+  }
+  .subtitle a { color: inherit; }
+
+  /* status band */
+  .status-band {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex: none;
+  }
+  .status-band .value {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .status-band .label {
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .status-band .meta {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-mute);
+    text-align: right;
+  }
+
+  /* stat tiles */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .tile {
+    background: var(--surface);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .tile .k {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-mute);
+  }
+  .tile .v {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 22px;
+    font-weight: 600;
+  }
+  .tile .d {
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .tile .v.nino { color: var(--nino); }
+  .tile .v.nina { color: var(--nina); }
+
+  @media (max-width: 720px) {
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* chart card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 20px 8px;
+  }
+  .card h2 {
+    margin: 0 0 2px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .proj-note {
+    font-size: 12px;
+    color: var(--ink-mute);
+    background: color-mix(in srgb, var(--ink-mute) 8%, transparent);
+    border-radius: 6px;
+    padding: 9px 12px;
+    margin: 10px 0 14px;
+    line-height: 1.5;
+  }
+  .proj-note strong { color: var(--ink-2); }
+  .card .card-sub {
+    font-size: 12.5px;
+    color: var(--ink-mute);
+    margin-bottom: 8px;
+  }
+  .legend {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--ink-2);
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .legend .item { display: flex; align-items: center; gap: 6px; }
+  .legend .swatch { width: 10px; height: 10px; border-radius: 2px; }
+
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 550;
+    color: var(--ink-2);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 12px 5px 10px;
+    cursor: pointer;
+    transition: background 100ms ease, border-color 100ms ease, opacity 100ms ease;
+  }
+  .filter-chip .swatch { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .filter-chip[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    border-color: color-mix(in srgb, var(--ink) 18%, transparent);
+    color: var(--ink);
+  }
+  .filter-chip[aria-pressed="false"] { opacity: 0.5; }
+  .filter-chip:hover { border-color: color-mix(in srgb, var(--ink) 28%, transparent); }
+  .filter-chip:focus-visible {
+    outline: 2px solid var(--soi);
+    outline-offset: 2px;
+  }
+  .filter-chip-reset {
+    color: var(--ink-mute);
+    border-style: dashed;
+  }
+
+  .tab-row {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+  .tab-btn {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 560;
+    color: var(--ink-mute);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 8px 4px 9px;
+    margin-right: 18px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: color 100ms ease, border-color 100ms ease;
+  }
+  .tab-btn .swatch { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .tab-btn[aria-selected="true"] {
+    color: var(--ink);
+    border-bottom-color: var(--tab-active-border, var(--ink));
+  }
+  .tab-btn:hover { color: var(--ink-2); }
+  .tab-btn:focus-visible { outline: 2px solid var(--soi); outline-offset: 2px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .tab-tile {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 10px;
+  }
+  .tab-tile .v { font-size: 20px; font-weight: 600; }
+  .tab-tile .d { font-family: var(--sans); font-size: 12.5px; color: var(--ink-2); }
+
+  .chart-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  svg#chart { display: block; }
+
+  .tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--ink);
+    color: var(--surface);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    line-height: 1.5;
+    white-space: nowrap;
+    transform: translate(-50%, -110%);
+    opacity: 0;
+    transition: opacity 80ms ease;
+    z-index: 5;
+  }
+  .chart-holder { position: relative; }
+
+  /* episode table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  thead th {
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-mute);
+    font-weight: 600;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--grid);
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+  }
+  tbody td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--grid);
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .pill::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .pill.nino { color: var(--nino); }
+  .pill.nino::before { background: var(--nino); }
+  .pill.nina { color: var(--nina); }
+  .pill.nina::before { background: var(--nina); }
+  .table-scroll { overflow-x: auto; max-height: 420px; overflow-y: auto; }
+
+  footer.src {
+    font-size: 11.5px;
+    color: var(--ink-mute);
+    font-family: var(--mono);
+  }
+  footer.src a { color: inherit; }
+</style>
+
+<div class="wrap">
+  <nav class="site-nav">
+    <a href="index.html">&larr; Hidrometeorologia hub</a>
+    <span class="sep">·</span>
+    <a href="weather.html">Regional weather model &rarr;</a>
+  </nav>
+
+  <header class="top">
+    <div class="eyebrow">ENSO / Climate Index</div>
+    <h1>RONI — Relative Oceanic Niño Index</h1>
+    <div class="subtitle">
+      918 overlapping 3-month seasons, DJF 1950 through MJJ 2026, sourced from
+      <a href="https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt" target="_blank" rel="noopener">NOAA CPC</a>.
+      Episodes flagged where the anomaly holds ≥0.5 °C (warm) or ≤−0.5 °C (cool) for at least 5 consecutive seasons.
+    </div>
+  </header>
+
+  <div class="status-band" id="statusBand">
+    <div class="status-dot" id="statusDot"></div>
+    <div>
+      <div class="value" id="statusValue">—</div>
+      <div class="label" id="statusLabel">—</div>
+    </div>
+    <div class="meta" id="statusMeta">—</div>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div class="card">
+    <h2>Anomaly over time</h2>
+    <div class="card-sub">Fill above zero = warm (El Niño side) · below zero = cool (La Niña side). Shaded bands mark detected episodes.</div>
+    <div class="legend">
+      <span class="item"><span class="swatch" style="background:var(--nino)"></span>El Niño episode</span>
+      <span class="item"><span class="swatch" style="background:var(--nina)"></span>La Niña episode</span>
+      <span class="item"><span class="swatch" style="background:var(--neutral)"></span>Neutral</span>
+    </div>
+    <div class="chart-holder">
+      <div class="chart-scroll">
+        <svg id="chart"></svg>
+      </div>
+      <div class="tooltip" id="tooltip"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>RONI projection</h2>
+    <div class="card-sub" id="projSub">—</div>
+    <div class="chart-holder">
+      <div class="chart-scroll">
+        <svg id="projChart"></svg>
+      </div>
+      <div class="tooltip" id="projTooltip"></div>
+    </div>
+    <div class="proj-note" id="projNote"></div>
+  </div>
+
+  <div class="card">
+    <h2>Companion indices</h2>
+    <div class="card-sub">SOI (atmospheric pressure), OLR (equatorial Pacific radiation/convection), and Niño-region SST anomalies — the fields RONI is built from. Each tab isolates one index.</div>
+    <div class="tab-row" id="companionTabs" role="tablist" aria-label="Companion index">
+      <button type="button" class="tab-btn" role="tab" data-series="sst" aria-selected="true">
+        <span class="swatch" style="background:var(--sst)"></span>Sea surface temperature
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-series="olr" aria-selected="false">
+        <span class="swatch" style="background:var(--olr)"></span>Radiation (OLR)
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-series="soi" aria-selected="false">
+        <span class="swatch" style="background:var(--soi)"></span>Atmospheric pressure (SOI)
+      </button>
+    </div>
+
+    <div class="tab-panel active" data-panel="sst">
+      <div class="tab-tile"><span class="v" id="sstTileVal">—</span><span class="d" id="sstTileDesc">—</span></div>
+      <div class="chart-holder">
+        <div class="chart-scroll"><svg id="sstChart"></svg></div>
+        <div class="tooltip" id="sstTooltip"></div>
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="olr">
+      <div class="tab-tile"><span class="v" id="olrTileVal">—</span><span class="d" id="olrTileDesc">—</span></div>
+      <div class="chart-holder">
+        <div class="chart-scroll"><svg id="olrChart"></svg></div>
+        <div class="tooltip" id="olrTooltip"></div>
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="soi">
+      <div class="tab-tile"><span class="v" id="soiTileVal">—</span><span class="d" id="soiTileDesc">—</span></div>
+      <div class="chart-holder">
+        <div class="chart-scroll"><svg id="soiChart"></svg></div>
+        <div class="tooltip" id="soiTooltip"></div>
+      </div>
+    </div>
+
+    <div class="proj-note" id="companionNote"></div>
+  </div>
+
+  <div class="card">
+    <h2>Detected episodes</h2>
+    <div class="card-sub" id="episodeSub">—</div>
+    <div class="table-scroll">
+      <table id="episodeTable">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Start</th>
+            <th>End</th>
+            <th>Length</th>
+            <th>Peak anomaly</th>
+            <th>Peak season</th>
+          </tr>
+        </thead>
+        <tbody id="episodeBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer class="src">
+    Source: NOAA Climate Prediction Center, RONI.ascii.txt · Episode rule: |ANOM| ≥ 0.5 for ≥ 5 consecutive overlapping seasons (ONI convention).
+  </footer>
+</div>
+
+<script id="roni-data" type="application/json">{"records":[{"seas":"DJF","year":1950,"anom":-1.19},{"seas":"JFM","year":1950,"anom":-1.08},{"seas":"FMA","year":1950,"anom":-0.96},{"seas":"MAM","year":1950,"anom":-1.0},{"seas":"AMJ","year":1950,"anom":-0.99},{"seas":"MJJ","year":1950,"anom":-0.75},{"seas":"JJA","year":1950,"anom":-0.38},{"seas":"JAS","year":1950,"anom":-0.32},{"seas":"ASO","year":1950,"anom":-0.29},{"seas":"SON","year":1950,"anom":-0.38},{"seas":"OND","year":1950,"anom":-0.36},{"seas":"NDJ","year":1950,"anom":-0.5},{"seas":"DJF","year":1951,"anom":-0.28},{"seas":"JFM","year":1951,"anom":0.09},{"seas":"FMA","year":1951,"anom":0.48},{"seas":"MAM","year":1951,"anom":0.63},{"seas":"AMJ","year":1951,"anom":0.59},{"seas":"MJJ","year":1951,"anom":0.69},{"seas":"JJA","year":1951,"anom":0.79},{"seas":"JAS","year":1951,"anom":0.97},{"seas":"ASO","year":1951,"anom":1.04},{"seas":"SON","year":1951,"anom":0.98},{"seas":"OND","year":1951,"anom":0.94},{"seas":"NDJ","year":1951,"anom":0.71},{"seas":"DJF","year":1952,"anom":0.65},{"seas":"JFM","year":1952,"anom":0.33},{"seas":"FMA","year":1952,"anom":0.46},{"seas":"MAM","year":1952,"anom":0.24},{"seas":"AMJ","year":1952,"anom":-0.03},{"seas":"MJJ","year":1952,"anom":-0.45},{"seas":"JJA","year":1952,"anom":-0.41},{"seas":"JAS","year":1952,"anom":-0.14},{"seas":"ASO","year":1952,"anom":0.08},{"seas":"SON","year":1952,"anom":0.04},{"seas":"OND","year":1952,"anom":-0.1},{"seas":"NDJ","year":1952,"anom":0.1},{"seas":"DJF","year":1953,"anom":0.4},{"seas":"JFM","year":1953,"anom":0.67},{"seas":"FMA","year":1953,"anom":0.68},{"seas":"MAM","year":1953,"anom":0.72},{"seas":"AMJ","year":1953,"anom":0.94},{"seas":"MJJ","year":1953,"anom":0.84},{"seas":"JJA","year":1953,"anom":0.68},{"seas":"JAS","year":1953,"anom":0.73},{"seas":"ASO","year":1953,"anom":0.65},{"seas":"SON","year":1953,"anom":0.84},{"seas":"OND","year":1953,"anom":0.57},{"seas":"NDJ","year":1953,"anom":0.66},{"seas":"DJF","year":1954,"anom":0.63},{"seas":"JFM","year":1954,"anom":0.63},{"seas":"FMA","year":1954,"anom":0.31},{"seas":"MAM","year":1954,"anom":-0.02},{"seas":"AMJ","year":1954,"anom":-0.24},{"seas":"MJJ","year":1954,"anom":-0.21},{"seas":"JJA","year":1954,"anom":-0.45},{"seas":"JAS","year":1954,"anom":-0.62},{"seas":"ASO","year":1954,"anom":-0.54},{"seas":"SON","year":1954,"anom":-0.31},{"seas":"OND","year":1954,"anom":-0.09},{"seas":"NDJ","year":1954,"anom":-0.18},{"seas":"DJF","year":1955,"anom":-0.12},{"seas":"JFM","year":1955,"anom":-0.14},{"seas":"FMA","year":1955,"anom":-0.13},{"seas":"MAM","year":1955,"anom":-0.38},{"seas":"AMJ","year":1955,"anom":-0.36},{"seas":"MJJ","year":1955,"anom":-0.52},{"seas":"JJA","year":1955,"anom":-0.4},{"seas":"JAS","year":1955,"anom":-0.7},{"seas":"ASO","year":1955,"anom":-0.9},{"seas":"SON","year":1955,"anom":-1.31},{"seas":"OND","year":1955,"anom":-1.4},{"seas":"NDJ","year":1955,"anom":-1.31},{"seas":"DJF","year":1956,"anom":-0.81},{"seas":"JFM","year":1956,"anom":-0.4},{"seas":"FMA","year":1956,"anom":-0.12},{"seas":"MAM","year":1956,"anom":-0.09},{"seas":"AMJ","year":1956,"anom":-0.03},{"seas":"MJJ","year":1956,"anom":-0.01},{"seas":"JJA","year":1956,"anom":-0.15},{"seas":"JAS","year":1956,"anom":-0.18},{"seas":"ASO","year":1956,"anom":-0.12},{"seas":"SON","year":1956,"anom":-0.14},{"seas":"OND","year":1956,"anom":-0.14},{"seas":"NDJ","year":1956,"anom":-0.17},{"seas":"DJF","year":1957,"anom":0.0},{"seas":"JFM","year":1957,"anom":0.22},{"seas":"FMA","year":1957,"anom":0.53},{"seas":"MAM","year":1957,"anom":0.83},{"seas":"AMJ","year":1957,"anom":0.88},{"seas":"MJJ","year":1957,"anom":0.9},{"seas":"JJA","year":1957,"anom":1.03},{"seas":"JAS","year":1957,"anom":1.05},{"seas":"ASO","year":1957,"anom":1.14},{"seas":"SON","year":1957,"anom":1.16},{"seas":"OND","year":1957,"anom":1.45},{"seas":"NDJ","year":1957,"anom":1.75},{"seas":"DJF","year":1958,"anom":1.89},{"seas":"JFM","year":1958,"anom":1.79},{"seas":"FMA","year":1958,"anom":1.31},{"seas":"MAM","year":1958,"anom":0.95},{"seas":"AMJ","year":1958,"anom":0.66},{"seas":"MJJ","year":1958,"anom":0.56},{"seas":"JJA","year":1958,"anom":0.45},{"seas":"JAS","year":1958,"anom":0.26},{"seas":"ASO","year":1958,"anom":0.23},{"seas":"SON","year":1958,"anom":0.24},{"seas":"OND","year":1958,"anom":0.36},{"seas":"NDJ","year":1958,"anom":0.64},{"seas":"DJF","year":1959,"anom":0.77},{"seas":"JFM","year":1959,"anom":0.83},{"seas":"FMA","year":1959,"anom":0.64},{"seas":"MAM","year":1959,"anom":0.48},{"seas":"AMJ","year":1959,"anom":0.33},{"seas":"MJJ","year":1959,"anom":0.09},{"seas":"JJA","year":1959,"anom":-0.11},{"seas":"JAS","year":1959,"anom":-0.23},{"seas":"ASO","year":1959,"anom":-0.07},{"seas":"SON","year":1959,"anom":0.04},{"seas":"OND","year":1959,"anom":0.24},{"seas":"NDJ","year":1959,"anom":0.22},{"seas":"DJF","year":1960,"anom":0.2},{"seas":"JFM","year":1960,"anom":0.19},{"seas":"FMA","year":1960,"anom":0.21},{"seas":"MAM","year":1960,"anom":0.25},{"seas":"AMJ","year":1960,"anom":0.16},{"seas":"MJJ","year":1960,"anom":0.06},{"seas":"JJA","year":1960,"anom":0.12},{"seas":"JAS","year":1960,"anom":0.2},{"seas":"ASO","year":1960,"anom":0.26},{"seas":"SON","year":1960,"anom":0.08},{"seas":"OND","year":1960,"anom":-0.07},{"seas":"NDJ","year":1960,"anom":-0.09},{"seas":"DJF","year":1961,"anom":0.03},{"seas":"JFM","year":1961,"anom":0.08},{"seas":"FMA","year":1961,"anom":0.03},{"seas":"MAM","year":1961,"anom":0.06},{"seas":"AMJ","year":1961,"anom":0.24},{"seas":"MJJ","year":1961,"anom":0.3},{"seas":"JJA","year":1961,"anom":0.2},{"seas":"JAS","year":1961,"anom":-0.07},{"seas":"ASO","year":1961,"anom":-0.23},{"seas":"SON","year":1961,"anom":-0.16},{"seas":"OND","year":1961,"anom":-0.06},{"seas":"NDJ","year":1961,"anom":0.02},{"seas":"DJF","year":1962,"anom":-0.01},{"seas":"JFM","year":1962,"anom":-0.01},{"seas":"FMA","year":1962,"anom":0.0},{"seas":"MAM","year":1962,"anom":-0.16},{"seas":"AMJ","year":1962,"anom":-0.17},{"seas":"MJJ","year":1962,"anom":-0.14},{"seas":"JJA","year":1962,"anom":0.01},{"seas":"JAS","year":1962,"anom":-0.1},{"seas":"ASO","year":1962,"anom":-0.15},{"seas":"SON","year":1962,"anom":-0.3},{"seas":"OND","year":1962,"anom":-0.29},{"seas":"NDJ","year":1962,"anom":-0.37},{"seas":"DJF","year":1963,"anom":-0.29},{"seas":"JFM","year":1963,"anom":-0.12},{"seas":"FMA","year":1963,"anom":0.04},{"seas":"MAM","year":1963,"anom":0.06},{"seas":"AMJ","year":1963,"anom":0.01},{"seas":"MJJ","year":1963,"anom":0.37},{"seas":"JJA","year":1963,"anom":0.73},{"seas":"JAS","year":1963,"anom":1.08},{"seas":"ASO","year":1963,"anom":1.07},{"seas":"SON","year":1963,"anom":1.06},{"seas":"OND","year":1963,"anom":1.11},{"seas":"NDJ","year":1963,"anom":1.07},{"seas":"DJF","year":1964,"anom":1.0},{"seas":"JFM","year":1964,"anom":0.6},{"seas":"FMA","year":1964,"anom":0.1},{"seas":"MAM","year":1964,"anom":-0.37},{"seas":"AMJ","year":1964,"anom":-0.66},{"seas":"MJJ","year":1964,"anom":-0.66},{"seas":"JJA","year":1964,"anom":-0.59},{"seas":"JAS","year":1964,"anom":-0.55},{"seas":"ASO","year":1964,"anom":-0.53},{"seas":"SON","year":1964,"anom":-0.64},{"seas":"OND","year":1964,"anom":-0.58},{"seas":"NDJ","year":1964,"anom":-0.48},{"seas":"DJF","year":1965,"anom":-0.16},{"seas":"JFM","year":1965,"anom":0.1},{"seas":"FMA","year":1965,"anom":0.22},{"seas":"MAM","year":1965,"anom":0.36},{"seas":"AMJ","year":1965,"anom":0.64},{"seas":"MJJ","year":1965,"anom":1.01},{"seas":"JJA","year":1965,"anom":1.33},{"seas":"JAS","year":1965,"anom":1.49},{"seas":"ASO","year":1965,"anom":1.76},{"seas":"SON","year":1965,"anom":1.86},{"seas":"OND","year":1965,"anom":1.99},{"seas":"NDJ","year":1965,"anom":1.81},{"seas":"DJF","year":1966,"anom":1.53},{"seas":"JFM","year":1966,"anom":1.29},{"seas":"FMA","year":1966,"anom":1.04},{"seas":"MAM","year":1966,"anom":0.59},{"seas":"AMJ","year":1966,"anom":0.31},{"seas":"MJJ","year":1966,"anom":0.22},{"seas":"JJA","year":1966,"anom":0.32},{"seas":"JAS","year":1966,"anom":0.19},{"seas":"ASO","year":1966,"anom":0.0},{"seas":"SON","year":1966,"anom":-0.03},{"seas":"OND","year":1966,"anom":-0.12},{"seas":"NDJ","year":1966,"anom":-0.22},{"seas":"DJF","year":1967,"anom":-0.26},{"seas":"JFM","year":1967,"anom":-0.24},{"seas":"FMA","year":1967,"anom":-0.35},{"seas":"MAM","year":1967,"anom":-0.31},{"seas":"AMJ","year":1967,"anom":-0.09},{"seas":"MJJ","year":1967,"anom":0.21},{"seas":"JJA","year":1967,"anom":0.25},{"seas":"JAS","year":1967,"anom":-0.01},{"seas":"ASO","year":1967,"anom":-0.11},{"seas":"SON","year":1967,"anom":-0.08},{"seas":"OND","year":1967,"anom":0.01},{"seas":"NDJ","year":1967,"anom":-0.03},{"seas":"DJF","year":1968,"anom":-0.23},{"seas":"JFM","year":1968,"anom":-0.36},{"seas":"FMA","year":1968,"anom":-0.32},{"seas":"MAM","year":1968,"anom":-0.26},{"seas":"AMJ","year":1968,"anom":0.07},{"seas":"MJJ","year":1968,"anom":0.32},{"seas":"JJA","year":1968,"anom":0.56},{"seas":"JAS","year":1968,"anom":0.46},{"seas":"ASO","year":1968,"anom":0.39},{"seas":"SON","year":1968,"anom":0.56},{"seas":"OND","year":1968,"anom":0.74},{"seas":"NDJ","year":1968,"anom":1.02},{"seas":"DJF","year":1969,"anom":1.07},{"seas":"JFM","year":1969,"anom":1.0},{"seas":"FMA","year":1969,"anom":0.67},{"seas":"MAM","year":1969,"anom":0.44},{"seas":"AMJ","year":1969,"anom":0.37},{"seas":"MJJ","year":1969,"anom":0.3},{"seas":"JJA","year":1969,"anom":0.28},{"seas":"JAS","year":1969,"anom":0.34},{"seas":"ASO","year":1969,"anom":0.57},{"seas":"SON","year":1969,"anom":0.67},{"seas":"OND","year":1969,"anom":0.81},{"seas":"NDJ","year":1969,"anom":0.68},{"seas":"DJF","year":1970,"anom":0.46},{"seas":"JFM","year":1970,"anom":0.21},{"seas":"FMA","year":1970,"anom":0.24},{"seas":"MAM","year":1970,"anom":0.24},{"seas":"AMJ","year":1970,"anom":0.12},{"seas":"MJJ","year":1970,"anom":-0.23},{"seas":"JJA","year":1970,"anom":-0.47},{"seas":"JAS","year":1970,"anom":-0.64},{"seas":"ASO","year":1970,"anom":-0.55},{"seas":"SON","year":1970,"anom":-0.57},{"seas":"OND","year":1970,"anom":-0.55},{"seas":"NDJ","year":1970,"anom":-0.85},{"seas":"DJF","year":1971,"anom":-0.95},{"seas":"JFM","year":1971,"anom":-1.0},{"seas":"FMA","year":1971,"anom":-0.78},{"seas":"MAM","year":1971,"anom":-0.57},{"seas":"AMJ","year":1971,"anom":-0.48},{"seas":"MJJ","year":1971,"anom":-0.37},{"seas":"JJA","year":1971,"anom":-0.3},{"seas":"JAS","year":1971,"anom":-0.25},{"seas":"ASO","year":1971,"anom":-0.3},{"seas":"SON","year":1971,"anom":-0.4},{"seas":"OND","year":1971,"anom":-0.41},{"seas":"NDJ","year":1971,"anom":-0.38},{"seas":"DJF","year":1972,"anom":-0.21},{"seas":"JFM","year":1972,"anom":0.03},{"seas":"FMA","year":1972,"anom":0.32},{"seas":"MAM","year":1972,"anom":0.51},{"seas":"AMJ","year":1972,"anom":0.66},{"seas":"MJJ","year":1972,"anom":0.87},{"seas":"JJA","year":1972,"anom":1.14},{"seas":"JAS","year":1972,"anom":1.4},{"seas":"ASO","year":1972,"anom":1.64},{"seas":"SON","year":1972,"anom":1.82},{"seas":"OND","year":1972,"anom":1.97},{"seas":"NDJ","year":1972,"anom":1.88},{"seas":"DJF","year":1973,"anom":1.69},{"seas":"JFM","year":1973,"anom":1.25},{"seas":"FMA","year":1973,"anom":0.58},{"seas":"MAM","year":1973,"anom":-0.17},{"seas":"AMJ","year":1973,"anom":-0.73},{"seas":"MJJ","year":1973,"anom":-0.98},{"seas":"JJA","year":1973,"anom":-1.1},{"seas":"JAS","year":1973,"anom":-1.19},{"seas":"ASO","year":1973,"anom":-1.3},{"seas":"SON","year":1973,"anom":-1.63},{"seas":"OND","year":1973,"anom":-1.86},{"seas":"NDJ","year":1973,"anom":-1.91},{"seas":"DJF","year":1974,"anom":-1.6},{"seas":"JFM","year":1974,"anom":-1.28},{"seas":"FMA","year":1974,"anom":-0.97},{"seas":"MAM","year":1974,"anom":-0.84},{"seas":"AMJ","year":1974,"anom":-0.57},{"seas":"MJJ","year":1974,"anom":-0.5},{"seas":"JJA","year":1974,"anom":-0.27},{"seas":"JAS","year":1974,"anom":-0.21},{"seas":"ASO","year":1974,"anom":-0.24},{"seas":"SON","year":1974,"anom":-0.45},{"seas":"OND","year":1974,"anom":-0.59},{"seas":"NDJ","year":1974,"anom":-0.35},{"seas":"DJF","year":1975,"anom":-0.12},{"seas":"JFM","year":1975,"anom":-0.13},{"seas":"FMA","year":1975,"anom":-0.29},{"seas":"MAM","year":1975,"anom":-0.42},{"seas":"AMJ","year":1975,"anom":-0.61},{"seas":"MJJ","year":1975,"anom":-0.73},{"seas":"JJA","year":1975,"anom":-0.87},{"seas":"JAS","year":1975,"anom":-0.88},{"seas":"ASO","year":1975,"anom":-0.98},{"seas":"SON","year":1975,"anom":-0.95},{"seas":"OND","year":1975,"anom":-1.02},{"seas":"NDJ","year":1975,"anom":-1.11},{"seas":"DJF","year":1976,"anom":-1.0},{"seas":"JFM","year":1976,"anom":-0.65},{"seas":"FMA","year":1976,"anom":-0.26},{"seas":"MAM","year":1976,"anom":-0.14},{"seas":"AMJ","year":1976,"anom":0.01},{"seas":"MJJ","year":1976,"anom":0.27},{"seas":"JJA","year":1976,"anom":0.52},{"seas":"JAS","year":1976,"anom":0.72},{"seas":"ASO","year":1976,"anom":0.89},{"seas":"SON","year":1976,"anom":1.04},{"seas":"OND","year":1976,"anom":1.05},{"seas":"NDJ","year":1976,"anom":1.08},{"seas":"DJF","year":1977,"anom":0.96},{"seas":"JFM","year":1977,"anom":0.89},{"seas":"FMA","year":1977,"anom":0.46},{"seas":"MAM","year":1977,"anom":0.32},{"seas":"AMJ","year":1977,"anom":0.25},{"seas":"MJJ","year":1977,"anom":0.51},{"seas":"JJA","year":1977,"anom":0.48},{"seas":"JAS","year":1977,"anom":0.48},{"seas":"ASO","year":1977,"anom":0.62},{"seas":"SON","year":1977,"anom":0.89},{"seas":"OND","year":1977,"anom":1.1},{"seas":"NDJ","year":1977,"anom":1.05},{"seas":"DJF","year":1978,"anom":0.96},{"seas":"JFM","year":1978,"anom":0.71},{"seas":"FMA","year":1978,"anom":0.26},{"seas":"MAM","year":1978,"anom":-0.07},{"seas":"AMJ","year":1978,"anom":-0.33},{"seas":"MJJ","year":1978,"anom":-0.25},{"seas":"JJA","year":1978,"anom":-0.32},{"seas":"JAS","year":1978,"anom":-0.27},{"seas":"ASO","year":1978,"anom":-0.27},{"seas":"SON","year":1978,"anom":-0.08},{"seas":"OND","year":1978,"anom":0.15},{"seas":"NDJ","year":1978,"anom":0.27},{"seas":"DJF","year":1979,"anom":0.35},{"seas":"JFM","year":1979,"anom":0.3},{"seas":"FMA","year":1979,"anom":0.3},{"seas":"MAM","year":1979,"anom":0.23},{"seas":"AMJ","year":1979,"anom":0.13},{"seas":"MJJ","year":1979,"anom":0.03},{"seas":"JJA","year":1979,"anom":0.04},{"seas":"JAS","year":1979,"anom":0.26},{"seas":"ASO","year":1979,"anom":0.41},{"seas":"SON","year":1979,"anom":0.52},{"seas":"OND","year":1979,"anom":0.52},{"seas":"NDJ","year":1979,"anom":0.64},{"seas":"DJF","year":1980,"anom":0.65},{"seas":"JFM","year":1980,"anom":0.45},{"seas":"FMA","year":1980,"anom":0.25},{"seas":"MAM","year":1980,"anom":0.14},{"seas":"AMJ","year":1980,"anom":0.27},{"seas":"MJJ","year":1980,"anom":0.28},{"seas":"JJA","year":1980,"anom":0.14},{"seas":"JAS","year":1980,"anom":-0.1},{"seas":"ASO","year":1980,"anom":-0.18},{"seas":"SON","year":1980,"anom":-0.06},{"seas":"OND","year":1980,"anom":0.14},{"seas":"NDJ","year":1980,"anom":0.09},{"seas":"DJF","year":1981,"anom":-0.03},{"seas":"JFM","year":1981,"anom":-0.18},{"seas":"FMA","year":1981,"anom":-0.28},{"seas":"MAM","year":1981,"anom":-0.24},{"seas":"AMJ","year":1981,"anom":-0.3},{"seas":"MJJ","year":1981,"anom":-0.26},{"seas":"JJA","year":1981,"anom":-0.23},{"seas":"JAS","year":1981,"anom":-0.16},{"seas":"ASO","year":1981,"anom":-0.02},{"seas":"SON","year":1981,"anom":-0.17},{"seas":"OND","year":1981,"anom":-0.21},{"seas":"NDJ","year":1981,"anom":-0.08},{"seas":"DJF","year":1982,"anom":0.11},{"seas":"JFM","year":1982,"anom":0.22},{"seas":"FMA","year":1982,"anom":0.23},{"seas":"MAM","year":1982,"anom":0.46},{"seas":"AMJ","year":1982,"anom":0.74},{"seas":"MJJ","year":1982,"anom":0.84},{"seas":"JJA","year":1982,"anom":0.89},{"seas":"JAS","year":1982,"anom":1.14},{"seas":"ASO","year":1982,"anom":1.64},{"seas":"SON","year":1982,"anom":2.03},{"seas":"OND","year":1982,"anom":2.24},{"seas":"NDJ","year":1982,"anom":2.36},{"seas":"DJF","year":1983,"anom":2.4},{"seas":"JFM","year":1983,"anom":2.15},{"seas":"FMA","year":1983,"anom":1.67},{"seas":"MAM","year":1983,"anom":1.3},{"seas":"AMJ","year":1983,"anom":0.87},{"seas":"MJJ","year":1983,"anom":0.47},{"seas":"JJA","year":1983,"anom":0.03},{"seas":"JAS","year":1983,"anom":-0.23},{"seas":"ASO","year":1983,"anom":-0.59},{"seas":"SON","year":1983,"anom":-0.9},{"seas":"OND","year":1983,"anom":-1.1},{"seas":"NDJ","year":1983,"anom":-0.96},{"seas":"DJF","year":1984,"anom":-0.63},{"seas":"JFM","year":1984,"anom":-0.52},{"seas":"FMA","year":1984,"anom":-0.45},{"seas":"MAM","year":1984,"anom":-0.59},{"seas":"AMJ","year":1984,"anom":-0.62},{"seas":"MJJ","year":1984,"anom":-0.51},{"seas":"JJA","year":1984,"anom":-0.32},{"seas":"JAS","year":1984,"anom":-0.17},{"seas":"ASO","year":1984,"anom":-0.28},{"seas":"SON","year":1984,"anom":-0.61},{"seas":"OND","year":1984,"anom":-0.88},{"seas":"NDJ","year":1984,"anom":-0.93},{"seas":"DJF","year":1985,"anom":-0.83},{"seas":"JFM","year":1985,"anom":-0.68},{"seas":"FMA","year":1985,"anom":-0.75},{"seas":"MAM","year":1985,"anom":-0.76},{"seas":"AMJ","year":1985,"anom":-0.77},{"seas":"MJJ","year":1985,"anom":-0.55},{"seas":"JJA","year":1985,"anom":-0.33},{"seas":"JAS","year":1985,"anom":-0.2},{"seas":"ASO","year":1985,"anom":-0.16},{"seas":"SON","year":1985,"anom":-0.18},{"seas":"OND","year":1985,"anom":-0.14},{"seas":"NDJ","year":1985,"anom":-0.21},{"seas":"DJF","year":1986,"anom":-0.26},{"seas":"JFM","year":1986,"anom":-0.27},{"seas":"FMA","year":1986,"anom":-0.19},{"seas":"MAM","year":1986,"anom":-0.14},{"seas":"AMJ","year":1986,"anom":-0.11},{"seas":"MJJ","year":1986,"anom":-0.01},{"seas":"JJA","year":1986,"anom":0.26},{"seas":"JAS","year":1986,"anom":0.57},{"seas":"ASO","year":1986,"anom":0.79},{"seas":"SON","year":1986,"anom":1.0},{"seas":"OND","year":1986,"anom":1.22},{"seas":"NDJ","year":1986,"anom":1.42},{"seas":"DJF","year":1987,"anom":1.46},{"seas":"JFM","year":1987,"anom":1.35},{"seas":"FMA","year":1987,"anom":1.14},{"seas":"MAM","year":1987,"anom":0.93},{"seas":"AMJ","year":1987,"anom":0.85},{"seas":"MJJ","year":1987,"anom":0.94},{"seas":"JJA","year":1987,"anom":1.11},{"seas":"JAS","year":1987,"anom":1.3},{"seas":"ASO","year":1987,"anom":1.34},{"seas":"SON","year":1987,"anom":1.2},{"seas":"OND","year":1987,"anom":0.98},{"seas":"NDJ","year":1987,"anom":0.8},{"seas":"DJF","year":1988,"anom":0.45},{"seas":"JFM","year":1988,"anom":0.11},{"seas":"FMA","year":1988,"anom":-0.4},{"seas":"MAM","year":1988,"anom":-0.91},{"seas":"AMJ","year":1988,"anom":-1.49},{"seas":"MJJ","year":1988,"anom":-1.74},{"seas":"JJA","year":1988,"anom":-1.64},{"seas":"JAS","year":1988,"anom":-1.36},{"seas":"ASO","year":1988,"anom":-1.44},{"seas":"SON","year":1988,"anom":-1.71},{"seas":"OND","year":1988,"anom":-1.95},{"seas":"NDJ","year":1988,"anom":-1.94},{"seas":"DJF","year":1989,"anom":-1.64},{"seas":"JFM","year":1989,"anom":-1.37},{"seas":"FMA","year":1989,"anom":-1.11},{"seas":"MAM","year":1989,"anom":-0.89},{"seas":"AMJ","year":1989,"anom":-0.65},{"seas":"MJJ","year":1989,"anom":-0.43},{"seas":"JJA","year":1989,"anom":-0.41},{"seas":"JAS","year":1989,"anom":-0.38},{"seas":"ASO","year":1989,"anom":-0.31},{"seas":"SON","year":1989,"anom":-0.23},{"seas":"OND","year":1989,"anom":-0.08},{"seas":"NDJ","year":1989,"anom":0.06},{"seas":"DJF","year":1990,"anom":0.32},{"seas":"JFM","year":1990,"anom":0.3},{"seas":"FMA","year":1990,"anom":0.32},{"seas":"MAM","year":1990,"anom":0.26},{"seas":"AMJ","year":1990,"anom":0.19},{"seas":"MJJ","year":1990,"anom":0.2},{"seas":"JJA","year":1990,"anom":0.21},{"seas":"JAS","year":1990,"anom":0.33},{"seas":"ASO","year":1990,"anom":0.33},{"seas":"SON","year":1990,"anom":0.27},{"seas":"OND","year":1990,"anom":0.3},{"seas":"NDJ","year":1990,"anom":0.43},{"seas":"DJF","year":1991,"anom":0.57},{"seas":"JFM","year":1991,"anom":0.53},{"seas":"FMA","year":1991,"anom":0.42},{"seas":"MAM","year":1991,"anom":0.42},{"seas":"AMJ","year":1991,"anom":0.56},{"seas":"MJJ","year":1991,"anom":0.7},{"seas":"JJA","year":1991,"anom":0.86},{"seas":"JAS","year":1991,"anom":0.83},{"seas":"ASO","year":1991,"anom":1.01},{"seas":"SON","year":1991,"anom":1.2},{"seas":"OND","year":1991,"anom":1.66},{"seas":"NDJ","year":1991,"anom":1.97},{"seas":"DJF","year":1992,"anom":2.12},{"seas":"JFM","year":1992,"anom":2.08},{"seas":"FMA","year":1992,"anom":1.94},{"seas":"MAM","year":1992,"anom":1.76},{"seas":"AMJ","year":1992,"anom":1.4},{"seas":"MJJ","year":1992,"anom":0.93},{"seas":"JJA","year":1992,"anom":0.52},{"seas":"JAS","year":1992,"anom":0.3},{"seas":"ASO","year":1992,"anom":0.13},{"seas":"SON","year":1992,"anom":0.1},{"seas":"OND","year":1992,"anom":0.12},{"seas":"NDJ","year":1992,"anom":0.35},{"seas":"DJF","year":1993,"anom":0.55},{"seas":"JFM","year":1993,"anom":0.7},{"seas":"FMA","year":1993,"anom":0.86},{"seas":"MAM","year":1993,"anom":1.06},{"seas":"AMJ","year":1993,"anom":1.0},{"seas":"MJJ","year":1993,"anom":0.77},{"seas":"JJA","year":1993,"anom":0.45},{"seas":"JAS","year":1993,"anom":0.46},{"seas":"ASO","year":1993,"anom":0.48},{"seas":"SON","year":1993,"anom":0.46},{"seas":"OND","year":1993,"anom":0.44},{"seas":"NDJ","year":1993,"anom":0.42},{"seas":"DJF","year":1994,"anom":0.33},{"seas":"JFM","year":1994,"anom":0.24},{"seas":"FMA","year":1994,"anom":0.23},{"seas":"MAM","year":1994,"anom":0.32},{"seas":"AMJ","year":1994,"anom":0.4},{"seas":"MJJ","year":1994,"anom":0.41},{"seas":"JJA","year":1994,"anom":0.53},{"seas":"JAS","year":1994,"anom":0.6},{"seas":"ASO","year":1994,"anom":0.79},{"seas":"SON","year":1994,"anom":0.97},{"seas":"OND","year":1994,"anom":1.23},{"seas":"NDJ","year":1994,"anom":1.28},{"seas":"DJF","year":1995,"anom":1.17},{"seas":"JFM","year":1995,"anom":0.86},{"seas":"FMA","year":1995,"anom":0.55},{"seas":"MAM","year":1995,"anom":0.2},{"seas":"AMJ","year":1995,"anom":-0.07},{"seas":"MJJ","year":1995,"anom":-0.23},{"seas":"JJA","year":1995,"anom":-0.41},{"seas":"JAS","year":1995,"anom":-0.57},{"seas":"ASO","year":1995,"anom":-0.76},{"seas":"SON","year":1995,"anom":-0.93},{"seas":"OND","year":1995,"anom":-1.02},{"seas":"NDJ","year":1995,"anom":-0.99},{"seas":"DJF","year":1996,"anom":-0.87},{"seas":"JFM","year":1996,"anom":-0.75},{"seas":"FMA","year":1996,"anom":-0.58},{"seas":"MAM","year":1996,"anom":-0.37},{"seas":"AMJ","year":1996,"anom":-0.25},{"seas":"MJJ","year":1996,"anom":-0.24},{"seas":"JJA","year":1996,"anom":-0.2},{"seas":"JAS","year":1996,"anom":-0.2},{"seas":"ASO","year":1996,"anom":-0.2},{"seas":"SON","year":1996,"anom":-0.25},{"seas":"OND","year":1996,"anom":-0.3},{"seas":"NDJ","year":1996,"anom":-0.29},{"seas":"DJF","year":1997,"anom":-0.21},{"seas":"JFM","year":1997,"anom":-0.03},{"seas":"FMA","year":1997,"anom":0.17},{"seas":"MAM","year":1997,"anom":0.47},{"seas":"AMJ","year":1997,"anom":0.83},{"seas":"MJJ","year":1997,"anom":1.2},{"seas":"JJA","year":1997,"anom":1.5},{"seas":"JAS","year":1997,"anom":1.84},{"seas":"ASO","year":1997,"anom":2.07},{"seas":"SON","year":1997,"anom":2.22},{"seas":"OND","year":1997,"anom":2.25},{"seas":"NDJ","year":1997,"anom":2.28},{"seas":"DJF","year":1998,"anom":2.13},{"seas":"JFM","year":1998,"anom":1.82},{"seas":"FMA","year":1998,"anom":1.22},{"seas":"MAM","year":1998,"anom":0.81},{"seas":"AMJ","year":1998,"anom":0.07},{"seas":"MJJ","year":1998,"anom":-0.46},{"seas":"JJA","year":1998,"anom":-1.05},{"seas":"JAS","year":1998,"anom":-1.14},{"seas":"ASO","year":1998,"anom":-1.24},{"seas":"SON","year":1998,"anom":-1.33},{"seas":"OND","year":1998,"anom":-1.51},{"seas":"NDJ","year":1998,"anom":-1.61},{"seas":"DJF","year":1999,"anom":-1.56},{"seas":"JFM","year":1999,"anom":-1.28},{"seas":"FMA","year":1999,"anom":-0.99},{"seas":"MAM","year":1999,"anom":-0.88},{"seas":"AMJ","year":1999,"anom":-0.81},{"seas":"MJJ","year":1999,"anom":-0.82},{"seas":"JJA","year":1999,"anom":-0.83},{"seas":"JAS","year":1999,"anom":-0.86},{"seas":"ASO","year":1999,"anom":-0.87},{"seas":"SON","year":1999,"anom":-1.06},{"seas":"OND","year":1999,"anom":-1.33},{"seas":"NDJ","year":1999,"anom":-1.56},{"seas":"DJF","year":2000,"anom":-1.5},{"seas":"JFM","year":2000,"anom":-1.31},{"seas":"FMA","year":2000,"anom":-1.06},{"seas":"MAM","year":2000,"anom":-0.88},{"seas":"AMJ","year":2000,"anom":-0.68},{"seas":"MJJ","year":2000,"anom":-0.54},{"seas":"JJA","year":2000,"anom":-0.35},{"seas":"JAS","year":2000,"anom":-0.29},{"seas":"ASO","year":2000,"anom":-0.36},{"seas":"SON","year":2000,"anom":-0.55},{"seas":"OND","year":2000,"anom":-0.79},{"seas":"NDJ","year":2000,"anom":-0.82},{"seas":"DJF","year":2001,"anom":-0.79},{"seas":"JFM","year":2001,"anom":-0.62},{"seas":"FMA","year":2001,"anom":-0.55},{"seas":"MAM","year":2001,"anom":-0.41},{"seas":"AMJ","year":2001,"anom":-0.28},{"seas":"MJJ","year":2001,"anom":-0.08},{"seas":"JJA","year":2001,"anom":0.01},{"seas":"JAS","year":2001,"anom":-0.02},{"seas":"ASO","year":2001,"anom":-0.05},{"seas":"SON","year":2001,"anom":-0.18},{"seas":"OND","year":2001,"anom":-0.27},{"seas":"NDJ","year":2001,"anom":-0.32},{"seas":"DJF","year":2002,"anom":-0.16},{"seas":"JFM","year":2002,"anom":0.01},{"seas":"FMA","year":2002,"anom":0.03},{"seas":"MAM","year":2002,"anom":0.05},{"seas":"AMJ","year":2002,"anom":0.22},{"seas":"MJJ","year":2002,"anom":0.44},{"seas":"JJA","year":2002,"anom":0.64},{"seas":"JAS","year":2002,"anom":0.8},{"seas":"ASO","year":2002,"anom":0.97},{"seas":"SON","year":2002,"anom":1.18},{"seas":"OND","year":2002,"anom":1.33},{"seas":"NDJ","year":2002,"anom":1.13},{"seas":"DJF","year":2003,"anom":0.85},{"seas":"JFM","year":2003,"anom":0.47},{"seas":"FMA","year":2003,"anom":0.23},{"seas":"MAM","year":2003,"anom":-0.19},{"seas":"AMJ","year":2003,"anom":-0.34},{"seas":"MJJ","year":2003,"anom":-0.24},{"seas":"JJA","year":2003,"anom":0.04},{"seas":"JAS","year":2003,"anom":0.09},{"seas":"ASO","year":2003,"anom":0.17},{"seas":"SON","year":2003,"anom":0.17},{"seas":"OND","year":2003,"anom":0.25},{"seas":"NDJ","year":2003,"anom":0.22},{"seas":"DJF","year":2004,"anom":0.23},{"seas":"JFM","year":2004,"anom":0.12},{"seas":"FMA","year":2004,"anom":0.07},{"seas":"MAM","year":2004,"anom":0.09},{"seas":"AMJ","year":2004,"anom":0.18},{"seas":"MJJ","year":2004,"anom":0.36},{"seas":"JJA","year":2004,"anom":0.54},{"seas":"JAS","year":2004,"anom":0.69},{"seas":"ASO","year":2004,"anom":0.71},{"seas":"SON","year":2004,"anom":0.7},{"seas":"OND","year":2004,"anom":0.7},{"seas":"NDJ","year":2004,"anom":0.69},{"seas":"DJF","year":2005,"anom":0.54},{"seas":"JFM","year":2005,"anom":0.4},{"seas":"FMA","year":2005,"anom":0.26},{"seas":"MAM","year":2005,"anom":0.25},{"seas":"AMJ","year":2005,"anom":0.2},{"seas":"MJJ","year":2005,"anom":0.05},{"seas":"JJA","year":2005,"anom":-0.06},{"seas":"JAS","year":2005,"anom":-0.11},{"seas":"ASO","year":2005,"anom":-0.04},{"seas":"SON","year":2005,"anom":-0.18},{"seas":"OND","year":2005,"anom":-0.5},{"seas":"NDJ","year":2005,"anom":-0.81},{"seas":"DJF","year":2006,"anom":-0.9},{"seas":"JFM","year":2006,"anom":-0.87},{"seas":"FMA","year":2006,"anom":-0.69},{"seas":"MAM","year":2006,"anom":-0.49},{"seas":"AMJ","year":2006,"anom":-0.19},{"seas":"MJJ","year":2006,"anom":-0.05},{"seas":"JJA","year":2006,"anom":0.15},{"seas":"JAS","year":2006,"anom":0.36},{"seas":"ASO","year":2006,"anom":0.57},{"seas":"SON","year":2006,"anom":0.73},{"seas":"OND","year":2006,"anom":0.91},{"seas":"NDJ","year":2006,"anom":0.89},{"seas":"DJF","year":2007,"anom":0.6},{"seas":"JFM","year":2007,"anom":0.16},{"seas":"FMA","year":2007,"anom":-0.15},{"seas":"MAM","year":2007,"anom":-0.33},{"seas":"AMJ","year":2007,"anom":-0.36},{"seas":"MJJ","year":2007,"anom":-0.44},{"seas":"JJA","year":2007,"anom":-0.5},{"seas":"JAS","year":2007,"anom":-0.79},{"seas":"ASO","year":2007,"anom":-1.04},{"seas":"SON","year":2007,"anom":-1.33},{"seas":"OND","year":2007,"anom":-1.49},{"seas":"NDJ","year":2007,"anom":-1.65},{"seas":"DJF","year":2008,"anom":-1.73},{"seas":"JFM","year":2008,"anom":-1.62},{"seas":"FMA","year":2008,"anom":-1.39},{"seas":"MAM","year":2008,"anom":-1.04},{"seas":"AMJ","year":2008,"anom":-0.8},{"seas":"MJJ","year":2008,"anom":-0.46},{"seas":"JJA","year":2008,"anom":-0.24},{"seas":"JAS","year":2008,"anom":-0.17},{"seas":"ASO","year":2008,"anom":-0.26},{"seas":"SON","year":2008,"anom":-0.38},{"seas":"OND","year":2008,"anom":-0.6},{"seas":"NDJ","year":2008,"anom":-0.86},{"seas":"DJF","year":2009,"anom":-0.96},{"seas":"JFM","year":2009,"anom":-0.92},{"seas":"FMA","year":2009,"anom":-0.7},{"seas":"MAM","year":2009,"anom":-0.43},{"seas":"AMJ","year":2009,"anom":-0.05},{"seas":"MJJ","year":2009,"anom":0.24},{"seas":"JJA","year":2009,"anom":0.35},{"seas":"JAS","year":2009,"anom":0.42},{"seas":"ASO","year":2009,"anom":0.53},{"seas":"SON","year":2009,"anom":0.86},{"seas":"OND","year":2009,"anom":1.29},{"seas":"NDJ","year":2009,"anom":1.5},{"seas":"DJF","year":2010,"anom":1.44},{"seas":"JFM","year":2010,"anom":1.11},{"seas":"FMA","year":2010,"anom":0.69},{"seas":"MAM","year":2010,"anom":0.1},{"seas":"AMJ","year":2010,"anom":-0.5},{"seas":"MJJ","year":2010,"anom":-0.97},{"seas":"JJA","year":2010,"anom":-1.21},{"seas":"JAS","year":2010,"anom":-1.39},{"seas":"ASO","year":2010,"anom":-1.54},{"seas":"SON","year":2010,"anom":-1.61},{"seas":"OND","year":2010,"anom":-1.63},{"seas":"NDJ","year":2010,"anom":-1.55},{"seas":"DJF","year":2011,"anom":-1.42},{"seas":"JFM","year":2011,"anom":-1.21},{"seas":"FMA","year":2011,"anom":-0.97},{"seas":"MAM","year":2011,"anom":-0.76},{"seas":"AMJ","year":2011,"anom":-0.52},{"seas":"MJJ","year":2011,"anom":-0.29},{"seas":"JJA","year":2011,"anom":-0.29},{"seas":"JAS","year":2011,"anom":-0.41},{"seas":"ASO","year":2011,"anom":-0.7},{"seas":"SON","year":2011,"anom":-0.91},{"seas":"OND","year":2011,"anom":-1.02},{"seas":"NDJ","year":2011,"anom":-0.96},{"seas":"DJF","year":2012,"anom":-0.77},{"seas":"JFM","year":2012,"anom":-0.6},{"seas":"FMA","year":2012,"anom":-0.5},{"seas":"MAM","year":2012,"anom":-0.42},{"seas":"AMJ","year":2012,"anom":-0.26},{"seas":"MJJ","year":2012,"anom":0.01},{"seas":"JJA","year":2012,"anom":0.33},{"seas":"JAS","year":2012,"anom":0.43},{"seas":"ASO","year":2012,"anom":0.37},{"seas":"SON","year":2012,"anom":0.21},{"seas":"OND","year":2012,"anom":-0.03},{"seas":"NDJ","year":2012,"anom":-0.27},{"seas":"DJF","year":2013,"anom":-0.55},{"seas":"JFM","year":2013,"anom":-0.57},{"seas":"FMA","year":2013,"anom":-0.49},{"seas":"MAM","year":2013,"anom":-0.44},{"seas":"AMJ","year":2013,"anom":-0.48},{"seas":"MJJ","year":2013,"anom":-0.48},{"seas":"JJA","year":2013,"anom":-0.48},{"seas":"JAS","year":2013,"anom":-0.38},{"seas":"ASO","year":2013,"anom":-0.38},{"seas":"SON","year":2013,"anom":-0.22},{"seas":"OND","year":2013,"anom":-0.23},{"seas":"NDJ","year":2013,"anom":-0.27},{"seas":"DJF","year":2014,"anom":-0.43},{"seas":"JFM","year":2014,"anom":-0.38},{"seas":"FMA","year":2014,"anom":-0.15},{"seas":"MAM","year":2014,"anom":0.11},{"seas":"AMJ","year":2014,"anom":0.15},{"seas":"MJJ","year":2014,"anom":0.0},{"seas":"JJA","year":2014,"anom":-0.14},{"seas":"JAS","year":2014,"anom":-0.09},{"seas":"ASO","year":2014,"anom":0.06},{"seas":"SON","year":2014,"anom":0.35},{"seas":"OND","year":2014,"anom":0.54},{"seas":"NDJ","year":2014,"anom":0.62},{"seas":"DJF","year":2015,"anom":0.54},{"seas":"JFM","year":2015,"anom":0.47},{"seas":"FMA","year":2015,"anom":0.59},{"seas":"MAM","year":2015,"anom":0.72},{"seas":"AMJ","year":2015,"anom":0.89},{"seas":"MJJ","year":2015,"anom":1.02},{"seas":"JJA","year":2015,"anom":1.27},{"seas":"JAS","year":2015,"anom":1.54},{"seas":"ASO","year":2015,"anom":1.8},{"seas":"SON","year":2015,"anom":2.03},{"seas":"OND","year":2015,"anom":2.18},{"seas":"NDJ","year":2015,"anom":2.25},{"seas":"DJF","year":2016,"anom":2.14},{"seas":"JFM","year":2016,"anom":1.81},{"seas":"FMA","year":2016,"anom":1.3},{"seas":"MAM","year":2016,"anom":0.65},{"seas":"AMJ","year":2016,"anom":0.08},{"seas":"MJJ","year":2016,"anom":-0.43},{"seas":"JJA","year":2016,"anom":-0.7},{"seas":"JAS","year":2016,"anom":-0.81},{"seas":"ASO","year":2016,"anom":-0.88},{"seas":"SON","year":2016,"anom":-0.96},{"seas":"OND","year":2016,"anom":-0.96},{"seas":"NDJ","year":2016,"anom":-0.89},{"seas":"DJF","year":2017,"anom":-0.6},{"seas":"JFM","year":2017,"anom":-0.44},{"seas":"FMA","year":2017,"anom":-0.18},{"seas":"MAM","year":2017,"anom":-0.1},{"seas":"AMJ","year":2017,"anom":-0.02},{"seas":"MJJ","year":2017,"anom":-0.04},{"seas":"JJA","year":2017,"anom":-0.23},{"seas":"JAS","year":2017,"anom":-0.46},{"seas":"ASO","year":2017,"anom":-0.62},{"seas":"SON","year":2017,"anom":-0.82},{"seas":"OND","year":2017,"anom":-0.97},{"seas":"NDJ","year":2017,"anom":-1.14},{"seas":"DJF","year":2018,"anom":-1.08},{"seas":"JFM","year":2018,"anom":-1.04},{"seas":"FMA","year":2018,"anom":-0.9},{"seas":"MAM","year":2018,"anom":-0.69},{"seas":"AMJ","year":2018,"anom":-0.33},{"seas":"MJJ","year":2018,"anom":-0.02},{"seas":"JJA","year":2018,"anom":0.08},{"seas":"JAS","year":2018,"anom":0.16},{"seas":"ASO","year":2018,"anom":0.35},{"seas":"SON","year":2018,"anom":0.62},{"seas":"OND","year":2018,"anom":0.82},{"seas":"NDJ","year":2018,"anom":0.78},{"seas":"DJF","year":2019,"anom":0.68},{"seas":"JFM","year":2019,"anom":0.64},{"seas":"FMA","year":2019,"anom":0.57},{"seas":"MAM","year":2019,"anom":0.53},{"seas":"AMJ","year":2019,"anom":0.37},{"seas":"MJJ","year":2019,"anom":0.24},{"seas":"JJA","year":2019,"anom":0.04},{"seas":"JAS","year":2019,"anom":-0.12},{"seas":"ASO","year":2019,"anom":-0.01},{"seas":"SON","year":2019,"anom":0.15},{"seas":"OND","year":2019,"anom":0.29},{"seas":"NDJ","year":2019,"anom":0.22},{"seas":"DJF","year":2020,"anom":0.14},{"seas":"JFM","year":2020,"anom":0.1},{"seas":"FMA","year":2020,"anom":0.02},{"seas":"MAM","year":2020,"anom":-0.25},{"seas":"AMJ","year":2020,"anom":-0.55},{"seas":"MJJ","year":2020,"anom":-0.72},{"seas":"JJA","year":2020,"anom":-0.76},{"seas":"JAS","year":2020,"anom":-0.85},{"seas":"ASO","year":2020,"anom":-1.16},{"seas":"SON","year":2020,"anom":-1.37},{"seas":"OND","year":2020,"anom":-1.46},{"seas":"NDJ","year":2020,"anom":-1.39},{"seas":"DJF","year":2021,"anom":-1.32},{"seas":"JFM","year":2021,"anom":-1.18},{"seas":"FMA","year":2021,"anom":-1.08},{"seas":"MAM","year":2021,"anom":-0.89},{"seas":"AMJ","year":2021,"anom":-0.68},{"seas":"MJJ","year":2021,"anom":-0.57},{"seas":"JJA","year":2021,"anom":-0.6},{"seas":"JAS","year":2021,"anom":-0.76},{"seas":"ASO","year":2021,"anom":-0.95},{"seas":"SON","year":2021,"anom":-1.08},{"seas":"OND","year":2021,"anom":-1.24},{"seas":"NDJ","year":2021,"anom":-1.22},{"seas":"DJF","year":2022,"anom":-1.18},{"seas":"JFM","year":2022,"anom":-1.13},{"seas":"FMA","year":2022,"anom":-1.19},{"seas":"MAM","year":2022,"anom":-1.26},{"seas":"AMJ","year":2022,"anom":-1.17},{"seas":"MJJ","year":2022,"anom":-0.95},{"seas":"JJA","year":2022,"anom":-0.86},{"seas":"JAS","year":2022,"anom":-0.94},{"seas":"ASO","year":2022,"anom":-1.07},{"seas":"SON","year":2022,"anom":-1.1},{"seas":"OND","year":2022,"anom":-1.05},{"seas":"NDJ","year":2022,"anom":-0.99},{"seas":"DJF","year":2023,"anom":-0.86},{"seas":"JFM","year":2023,"anom":-0.68},{"seas":"FMA","year":2023,"anom":-0.55},{"seas":"MAM","year":2023,"anom":-0.31},{"seas":"AMJ","year":2023,"anom":-0.04},{"seas":"MJJ","year":2023,"anom":0.28},{"seas":"JJA","year":2023,"anom":0.54},{"seas":"JAS","year":2023,"anom":0.79},{"seas":"ASO","year":2023,"anom":1.04},{"seas":"SON","year":2023,"anom":1.3},{"seas":"OND","year":2023,"anom":1.42},{"seas":"NDJ","year":2023,"anom":1.4},{"seas":"DJF","year":2024,"anom":1.13},{"seas":"JFM","year":2024,"anom":0.78},{"seas":"FMA","year":2024,"anom":0.42},{"seas":"MAM","year":2024,"anom":0.04},{"seas":"AMJ","year":2024,"anom":-0.28},{"seas":"MJJ","year":2024,"anom":-0.45},{"seas":"JJA","year":2024,"anom":-0.49},{"seas":"JAS","year":2024,"anom":-0.56},{"seas":"ASO","year":2024,"anom":-0.67},{"seas":"SON","year":2024,"anom":-0.76},{"seas":"OND","year":2024,"anom":-0.88},{"seas":"NDJ","year":2024,"anom":-1.05},{"seas":"DJF","year":2025,"anom":-1.1},{"seas":"JFM","year":2025,"anom":-0.85},{"seas":"FMA","year":2025,"anom":-0.66},{"seas":"MAM","year":2025,"anom":-0.5},{"seas":"AMJ","year":2025,"anom":-0.48},{"seas":"MJJ","year":2025,"anom":-0.36},{"seas":"JJA","year":2025,"anom":-0.41},{"seas":"JAS","year":2025,"anom":-0.59},{"seas":"ASO","year":2025,"anom":-0.78},{"seas":"SON","year":2025,"anom":-0.93},{"seas":"OND","year":2025,"anom":-0.98},{"seas":"NDJ","year":2025,"anom":-1.04},{"seas":"DJF","year":2026,"anom":-0.91},{"seas":"JFM","year":2026,"anom":-0.76},{"seas":"FMA","year":2026,"anom":-0.44},{"seas":"MAM","year":2026,"anom":-0.04},{"seas":"AMJ","year":2026,"anom":0.49},{"seas":"MJJ","year":2026,"anom":0.98}],"episodes":[{"type":"La Nina","start_seas":"DJF","start_year":1950,"end_seas":"MJJ","end_year":1950,"length_seasons":6,"peak_anom":-1.19,"peak_seas":"DJF","peak_year":1950},{"type":"El Nino","start_seas":"MAM","start_year":1951,"end_seas":"DJF","end_year":1952,"length_seasons":10,"peak_anom":1.04,"peak_seas":"ASO","peak_year":1951},{"type":"El Nino","start_seas":"JFM","start_year":1953,"end_seas":"JFM","end_year":1954,"length_seasons":13,"peak_anom":0.94,"peak_seas":"AMJ","peak_year":1953},{"type":"La Nina","start_seas":"JAS","start_year":1955,"end_seas":"DJF","end_year":1956,"length_seasons":6,"peak_anom":-1.4,"peak_seas":"OND","peak_year":1955},{"type":"El Nino","start_seas":"FMA","start_year":1957,"end_seas":"MJJ","end_year":1958,"length_seasons":16,"peak_anom":1.89,"peak_seas":"DJF","peak_year":1958},{"type":"El Nino","start_seas":"JJA","start_year":1963,"end_seas":"JFM","end_year":1964,"length_seasons":8,"peak_anom":1.11,"peak_seas":"OND","peak_year":1963},{"type":"La Nina","start_seas":"AMJ","start_year":1964,"end_seas":"OND","end_year":1964,"length_seasons":7,"peak_anom":-0.66,"peak_seas":"AMJ","peak_year":1964},{"type":"El Nino","start_seas":"AMJ","start_year":1965,"end_seas":"MAM","end_year":1966,"length_seasons":12,"peak_anom":1.99,"peak_seas":"OND","peak_year":1965},{"type":"El Nino","start_seas":"SON","start_year":1968,"end_seas":"FMA","end_year":1969,"length_seasons":6,"peak_anom":1.07,"peak_seas":"DJF","peak_year":1969},{"type":"La Nina","start_seas":"JAS","start_year":1970,"end_seas":"MAM","end_year":1971,"length_seasons":9,"peak_anom":-1.0,"peak_seas":"JFM","peak_year":1971},{"type":"El Nino","start_seas":"MAM","start_year":1972,"end_seas":"FMA","end_year":1973,"length_seasons":12,"peak_anom":1.97,"peak_seas":"OND","peak_year":1972},{"type":"La Nina","start_seas":"AMJ","start_year":1973,"end_seas":"MJJ","end_year":1974,"length_seasons":14,"peak_anom":-1.91,"peak_seas":"NDJ","peak_year":1973},{"type":"La Nina","start_seas":"AMJ","start_year":1975,"end_seas":"JFM","end_year":1976,"length_seasons":10,"peak_anom":-1.11,"peak_seas":"NDJ","peak_year":1975},{"type":"El Nino","start_seas":"JJA","start_year":1976,"end_seas":"JFM","end_year":1977,"length_seasons":8,"peak_anom":1.08,"peak_seas":"NDJ","peak_year":1976},{"type":"El Nino","start_seas":"ASO","start_year":1977,"end_seas":"JFM","end_year":1978,"length_seasons":6,"peak_anom":1.1,"peak_seas":"OND","peak_year":1977},{"type":"El Nino","start_seas":"AMJ","start_year":1982,"end_seas":"AMJ","end_year":1983,"length_seasons":13,"peak_anom":2.4,"peak_seas":"DJF","peak_year":1983},{"type":"La Nina","start_seas":"ASO","start_year":1983,"end_seas":"JFM","end_year":1984,"length_seasons":6,"peak_anom":-1.1,"peak_seas":"OND","peak_year":1983},{"type":"La Nina","start_seas":"SON","start_year":1984,"end_seas":"MJJ","end_year":1985,"length_seasons":9,"peak_anom":-0.93,"peak_seas":"NDJ","peak_year":1984},{"type":"El Nino","start_seas":"JAS","start_year":1986,"end_seas":"NDJ","end_year":1987,"length_seasons":17,"peak_anom":1.46,"peak_seas":"DJF","peak_year":1987},{"type":"La Nina","start_seas":"MAM","start_year":1988,"end_seas":"AMJ","end_year":1989,"length_seasons":14,"peak_anom":-1.95,"peak_seas":"OND","peak_year":1988},{"type":"El Nino","start_seas":"AMJ","start_year":1991,"end_seas":"JJA","end_year":1992,"length_seasons":15,"peak_anom":2.12,"peak_seas":"DJF","peak_year":1992},{"type":"El Nino","start_seas":"DJF","start_year":1993,"end_seas":"MJJ","end_year":1993,"length_seasons":6,"peak_anom":1.06,"peak_seas":"MAM","peak_year":1993},{"type":"El Nino","start_seas":"JJA","start_year":1994,"end_seas":"FMA","end_year":1995,"length_seasons":9,"peak_anom":1.28,"peak_seas":"NDJ","peak_year":1994},{"type":"La Nina","start_seas":"JAS","start_year":1995,"end_seas":"FMA","end_year":1996,"length_seasons":8,"peak_anom":-1.02,"peak_seas":"OND","peak_year":1995},{"type":"El Nino","start_seas":"AMJ","start_year":1997,"end_seas":"MAM","end_year":1998,"length_seasons":12,"peak_anom":2.28,"peak_seas":"NDJ","peak_year":1997},{"type":"La Nina","start_seas":"JJA","start_year":1998,"end_seas":"MJJ","end_year":2000,"length_seasons":24,"peak_anom":-1.61,"peak_seas":"NDJ","peak_year":1998},{"type":"La Nina","start_seas":"SON","start_year":2000,"end_seas":"FMA","end_year":2001,"length_seasons":6,"peak_anom":-0.82,"peak_seas":"NDJ","peak_year":2000},{"type":"El Nino","start_seas":"JJA","start_year":2002,"end_seas":"DJF","end_year":2003,"length_seasons":7,"peak_anom":1.33,"peak_seas":"OND","peak_year":2002},{"type":"El Nino","start_seas":"JJA","start_year":2004,"end_seas":"DJF","end_year":2005,"length_seasons":7,"peak_anom":0.71,"peak_seas":"ASO","peak_year":2004},{"type":"La Nina","start_seas":"OND","start_year":2005,"end_seas":"FMA","end_year":2006,"length_seasons":5,"peak_anom":-0.9,"peak_seas":"DJF","peak_year":2006},{"type":"El Nino","start_seas":"ASO","start_year":2006,"end_seas":"DJF","end_year":2007,"length_seasons":5,"peak_anom":0.91,"peak_seas":"OND","peak_year":2006},{"type":"La Nina","start_seas":"JJA","start_year":2007,"end_seas":"AMJ","end_year":2008,"length_seasons":11,"peak_anom":-1.73,"peak_seas":"DJF","peak_year":2008},{"type":"La Nina","start_seas":"OND","start_year":2008,"end_seas":"FMA","end_year":2009,"length_seasons":5,"peak_anom":-0.96,"peak_seas":"DJF","peak_year":2009},{"type":"El Nino","start_seas":"ASO","start_year":2009,"end_seas":"FMA","end_year":2010,"length_seasons":7,"peak_anom":1.5,"peak_seas":"NDJ","peak_year":2009},{"type":"La Nina","start_seas":"AMJ","start_year":2010,"end_seas":"AMJ","end_year":2011,"length_seasons":13,"peak_anom":-1.63,"peak_seas":"OND","peak_year":2010},{"type":"La Nina","start_seas":"ASO","start_year":2011,"end_seas":"FMA","end_year":2012,"length_seasons":7,"peak_anom":-1.02,"peak_seas":"OND","peak_year":2011},{"type":"El Nino","start_seas":"FMA","start_year":2015,"end_seas":"MAM","end_year":2016,"length_seasons":14,"peak_anom":2.25,"peak_seas":"NDJ","peak_year":2015},{"type":"La Nina","start_seas":"JJA","start_year":2016,"end_seas":"DJF","end_year":2017,"length_seasons":7,"peak_anom":-0.96,"peak_seas":"SON","peak_year":2016},{"type":"La Nina","start_seas":"ASO","start_year":2017,"end_seas":"MAM","end_year":2018,"length_seasons":8,"peak_anom":-1.14,"peak_seas":"NDJ","peak_year":2017},{"type":"El Nino","start_seas":"SON","start_year":2018,"end_seas":"MAM","end_year":2019,"length_seasons":7,"peak_anom":0.82,"peak_seas":"OND","peak_year":2018},{"type":"La Nina","start_seas":"AMJ","start_year":2020,"end_seas":"FMA","end_year":2023,"length_seasons":35,"peak_anom":-1.46,"peak_seas":"OND","peak_year":2020},{"type":"El Nino","start_seas":"JJA","start_year":2023,"end_seas":"JFM","end_year":2024,"length_seasons":8,"peak_anom":1.42,"peak_seas":"OND","peak_year":2023},{"type":"La Nina","start_seas":"JAS","start_year":2024,"end_seas":"MAM","end_year":2025,"length_seasons":9,"peak_anom":-1.1,"peak_seas":"DJF","peak_year":2025},{"type":"La Nina","start_seas":"JAS","start_year":2025,"end_seas":"JFM","end_year":2026,"length_seasons":7,"peak_anom":-1.04,"peak_seas":"NDJ","peak_year":2025}],"stats":{"mean":0.020076252723311545,"stdev":0.8051488006172606,"max":{"anom":2.4,"seas":"DJF","year":1983},"min":{"anom":-1.95,"seas":"OND","year":1988},"n_records":918,"record_start":{"seas":"DJF","year":1950},"record_end":{"seas":"MJJ","year":2026},"n_nino_episodes":22,"n_nina_episodes":22,"avg_nino_length":9.909090909090908,"avg_nina_length":10.272727272727273,"strongest_nino":{"type":"El Nino","start_seas":"AMJ","start_year":1982,"end_seas":"AMJ","end_year":1983,"length_seasons":13,"peak_anom":2.4,"peak_seas":"DJF","peak_year":1983},"strongest_nina":{"type":"La Nina","start_seas":"MAM","start_year":1988,"end_seas":"AMJ","end_year":1989,"length_seasons":14,"peak_anom":-1.95,"peak_seas":"OND","peak_year":1988},"current":{"seas":"MJJ","year":2026,"anom":0.98,"status":"Warm (not yet 5-season episode)"},"trend_per_decade":-0.02219256268849426}}
+</script>
+<script id="companion-data" type="application/json">{"monthly":[{"year":1951,"month":1,"soi":1.5},{"year":1951,"month":2,"soi":0.9},{"year":1951,"month":3,"soi":-0.1},{"year":1951,"month":4,"soi":-0.3},{"year":1951,"month":5,"soi":-0.7},{"year":1951,"month":6,"soi":0.2},{"year":1951,"month":7,"soi":-1.0},{"year":1951,"month":8,"soi":-0.2},{"year":1951,"month":9,"soi":-1.1},{"year":1951,"month":10,"soi":-1.0},{"year":1951,"month":11,"soi":-0.8},{"year":1951,"month":12,"soi":-0.7},{"year":1952,"month":1,"soi":-0.9},{"year":1952,"month":2,"soi":-0.6},{"year":1952,"month":3,"soi":0.5},{"year":1952,"month":4,"soi":-0.2},{"year":1952,"month":5,"soi":0.8},{"year":1952,"month":6,"soi":0.7},{"year":1952,"month":7,"soi":0.5},{"year":1952,"month":8,"soi":0.1},{"year":1952,"month":9,"soi":-0.2},{"year":1952,"month":10,"soi":0.4},{"year":1952,"month":11,"soi":0.0},{"year":1952,"month":12,"soi":-1.2},{"year":1953,"month":1,"soi":0.3},{"year":1953,"month":2,"soi":-0.5},{"year":1953,"month":3,"soi":-0.2},{"year":1953,"month":4,"soi":0.2},{"year":1953,"month":5,"soi":-1.7},{"year":1953,"month":6,"soi":0.1},{"year":1953,"month":7,"soi":-0.0},{"year":1953,"month":8,"soi":-1.2},{"year":1953,"month":9,"soi":-1.2},{"year":1953,"month":10,"soi":0.1},{"year":1953,"month":11,"soi":-0.3},{"year":1953,"month":12,"soi":-0.5},{"year":1954,"month":1,"soi":0.7},{"year":1954,"month":2,"soi":-0.3},{"year":1954,"month":3,"soi":0.3},{"year":1954,"month":4,"soi":0.6},{"year":1954,"month":5,"soi":0.5},{"year":1954,"month":6,"soi":0.1},{"year":1954,"month":7,"soi":0.4},{"year":1954,"month":8,"soi":1.1},{"year":1954,"month":9,"soi":0.2},{"year":1954,"month":10,"soi":0.3},{"year":1954,"month":11,"soi":0.1},{"year":1954,"month":12,"soi":1.4},{"year":1955,"month":1,"soi":-0.5},{"year":1955,"month":2,"soi":1.9},{"year":1955,"month":3,"soi":0.6},{"year":1955,"month":4,"soi":-0.1},{"year":1955,"month":5,"soi":1.0},{"year":1955,"month":6,"soi":1.3},{"year":1955,"month":7,"soi":1.6},{"year":1955,"month":8,"soi":1.5},{"year":1955,"month":9,"soi":1.3},{"year":1955,"month":10,"soi":1.5},{"year":1955,"month":11,"soi":1.2},{"year":1955,"month":12,"soi":1.0},{"year":1956,"month":1,"soi":1.3},{"year":1956,"month":2,"soi":1.6},{"year":1956,"month":3,"soi":1.3},{"year":1956,"month":4,"soi":0.9},{"year":1956,"month":5,"soi":1.4},{"year":1956,"month":6,"soi":1.1},{"year":1956,"month":7,"soi":1.1},{"year":1956,"month":8,"soi":1.2},{"year":1956,"month":9,"soi":0.1},{"year":1956,"month":10,"soi":1.8},{"year":1956,"month":11,"soi":0.2},{"year":1956,"month":12,"soi":1.1},{"year":1957,"month":1,"soi":0.6},{"year":1957,"month":2,"soi":-0.1},{"year":1957,"month":3,"soi":0.2},{"year":1957,"month":4,"soi":0.2},{"year":1957,"month":5,"soi":-0.7},{"year":1957,"month":6,"soi":0.2},{"year":1957,"month":7,"soi":0.2},{"year":1957,"month":8,"soi":-0.5},{"year":1957,"month":9,"soi":-0.9},{"year":1957,"month":10,"soi":0.0},{"year":1957,"month":11,"soi":-1.0},{"year":1957,"month":12,"soi":-0.3},{"year":1958,"month":1,"soi":-1.9},{"year":1958,"month":2,"soi":-0.5},{"year":1958,"month":3,"soi":0.3},{"year":1958,"month":4,"soi":0.4},{"year":1958,"month":5,"soi":-0.5},{"year":1958,"month":6,"soi":0.3},{"year":1958,"month":7,"soi":0.4},{"year":1958,"month":8,"soi":0.9},{"year":1958,"month":9,"soi":-0.3},{"year":1958,"month":10,"soi":0.1},{"year":1958,"month":11,"soi":-0.4},{"year":1958,"month":12,"soi":-0.6},{"year":1959,"month":1,"soi":-0.9},{"year":1959,"month":2,"soi":-1.4},{"year":1959,"month":3,"soi":1.3},{"year":1959,"month":4,"soi":0.4},{"year":1959,"month":5,"soi":0.5},{"year":1959,"month":6,"soi":-0.1},{"year":1959,"month":7,"soi":-0.3},{"year":1959,"month":8,"soi":-0.1},{"year":1959,"month":9,"soi":0.0},{"year":1959,"month":10,"soi":0.5},{"year":1959,"month":11,"soi":0.9},{"year":1959,"month":12,"soi":0.9},{"year":1960,"month":1,"soi":0.1},{"year":1960,"month":2,"soi":0.1},{"year":1960,"month":3,"soi":1.0},{"year":1960,"month":4,"soi":0.8},{"year":1960,"month":5,"soi":0.5},{"year":1960,"month":6,"soi":0.1},{"year":1960,"month":7,"soi":0.5},{"year":1960,"month":8,"soi":0.8},{"year":1960,"month":9,"soi":0.7},{"year":1960,"month":10,"soi":0.1},{"year":1960,"month":11,"soi":0.5},{"year":1960,"month":12,"soi":0.8},{"year":1961,"month":1,"soi":-0.3},{"year":1961,"month":2,"soi":0.9},{"year":1961,"month":3,"soi":-1.8},{"year":1961,"month":4,"soi":0.8},{"year":1961,"month":5,"soi":0.3},{"year":1961,"month":6,"soi":0.1},{"year":1961,"month":7,"soi":0.2},{"year":1961,"month":8,"soi":0.2},{"year":1961,"month":9,"soi":0.1},{"year":1961,"month":10,"soi":-0.3},{"year":1961,"month":11,"soi":0.5},{"year":1961,"month":12,"soi":1.5},{"year":1962,"month":1,"soi":2.0},{"year":1962,"month":2,"soi":-0.3},{"year":1962,"month":3,"soi":0.1},{"year":1962,"month":4,"soi":0.2},{"year":1962,"month":5,"soi":1.1},{"year":1962,"month":6,"soi":0.7},{"year":1962,"month":7,"soi":0.1},{"year":1962,"month":8,"soi":0.6},{"year":1962,"month":9,"soi":0.4},{"year":1962,"month":10,"soi":1.0},{"year":1962,"month":11,"soi":0.3},{"year":1962,"month":12,"soi":0.2},{"year":1963,"month":1,"soi":1.0},{"year":1963,"month":2,"soi":0.6},{"year":1963,"month":3,"soi":1.1},{"year":1963,"month":4,"soi":0.8},{"year":1963,"month":5,"soi":0.4},{"year":1963,"month":6,"soi":-0.5},{"year":1963,"month":7,"soi":-0.1},{"year":1963,"month":8,"soi":0.0},{"year":1963,"month":9,"soi":-0.6},{"year":1963,"month":10,"soi":-1.2},{"year":1963,"month":11,"soi":-0.8},{"year":1963,"month":12,"soi":-1.2},{"year":1964,"month":1,"soi":-0.4},{"year":1964,"month":2,"soi":0.0},{"year":1964,"month":3,"soi":1.1},{"year":1964,"month":4,"soi":1.1},{"year":1964,"month":5,"soi":0.2},{"year":1964,"month":6,"soi":0.8},{"year":1964,"month":7,"soi":0.6},{"year":1964,"month":8,"soi":1.5},{"year":1964,"month":9,"soi":1.3},{"year":1964,"month":10,"soi":1.3},{"year":1964,"month":11,"soi":0.2},{"year":1964,"month":12,"soi":-0.3},{"year":1965,"month":1,"soi":-0.4},{"year":1965,"month":2,"soi":0.4},{"year":1965,"month":3,"soi":0.8},{"year":1965,"month":4,"soi":-0.5},{"year":1965,"month":5,"soi":0.2},{"year":1965,"month":6,"soi":-0.6},{"year":1965,"month":7,"soi":-1.8},{"year":1965,"month":8,"soi":-0.7},{"year":1965,"month":9,"soi":-1.3},{"year":1965,"month":10,"soi":-0.9},{"year":1965,"month":11,"soi":-1.5},{"year":1965,"month":12,"soi":0.2},{"year":1966,"month":1,"soi":-1.3},{"year":1966,"month":2,"soi":-0.2},{"year":1966,"month":3,"soi":-0.9},{"year":1966,"month":4,"soi":-0.2},{"year":1966,"month":5,"soi":-0.4},{"year":1966,"month":6,"soi":0.3},{"year":1966,"month":7,"soi":0.1},{"year":1966,"month":8,"soi":0.6},{"year":1966,"month":9,"soi":-0.2},{"year":1966,"month":10,"soi":-0.1},{"year":1966,"month":11,"soi":-0.0},{"year":1966,"month":12,"soi":-0.3},{"year":1967,"month":1,"soi":1.7},{"year":1967,"month":2,"soi":1.7},{"year":1967,"month":3,"soi":1.2},{"year":1967,"month":4,"soi":-0.0},{"year":1967,"month":5,"soi":-0.0},{"year":1967,"month":6,"soi":0.6},{"year":1967,"month":7,"soi":0.2},{"year":1967,"month":8,"soi":0.7},{"year":1967,"month":9,"soi":0.5},{"year":1967,"month":10,"soi":0.1},{"year":1967,"month":11,"soi":-0.4},{"year":1967,"month":12,"soi":-0.6},{"year":1968,"month":1,"soi":0.5},{"year":1968,"month":2,"soi":1.3},{"year":1968,"month":3,"soi":0.1},{"year":1968,"month":4,"soi":0.0},{"year":1968,"month":5,"soi":1.2},{"year":1968,"month":6,"soi":1.1},{"year":1968,"month":7,"soi":0.7},{"year":1968,"month":8,"soi":0.3},{"year":1968,"month":9,"soi":-0.3},{"year":1968,"month":10,"soi":-0.1},{"year":1968,"month":11,"soi":-0.3},{"year":1968,"month":12,"soi":0.2},{"year":1969,"month":1,"soi":-1.5},{"year":1969,"month":2,"soi":-0.5},{"year":1969,"month":3,"soi":0.4},{"year":1969,"month":4,"soi":-0.4},{"year":1969,"month":5,"soi":-0.2},{"year":1969,"month":6,"soi":0.2},{"year":1969,"month":7,"soi":-0.5},{"year":1969,"month":8,"soi":-0.1},{"year":1969,"month":9,"soi":-1.0},{"year":1969,"month":10,"soi":-0.9},{"year":1969,"month":11,"soi":-0.1},{"year":1969,"month":12,"soi":0.4},{"year":1970,"month":1,"soi":-1.1},{"year":1970,"month":2,"soi":-1.0},{"year":1970,"month":3,"soi":0.6},{"year":1970,"month":4,"soi":-0.1},{"year":1970,"month":5,"soi":0.4},{"year":1970,"month":6,"soi":1.0},{"year":1970,"month":7,"soi":-0.4},{"year":1970,"month":8,"soi":0.6},{"year":1970,"month":9,"soi":1.2},{"year":1970,"month":10,"soi":1.0},{"year":1970,"month":11,"soi":1.6},{"year":1970,"month":12,"soi":1.9},{"year":1971,"month":1,"soi":0.4},{"year":1971,"month":2,"soi":2.0},{"year":1971,"month":3,"soi":2.3},{"year":1971,"month":4,"soi":1.7},{"year":1971,"month":5,"soi":0.9},{"year":1971,"month":6,"soi":0.4},{"year":1971,"month":7,"soi":0.2},{"year":1971,"month":8,"soi":1.5},{"year":1971,"month":9,"soi":1.4},{"year":1971,"month":10,"soi":1.7},{"year":1971,"month":11,"soi":0.5},{"year":1971,"month":12,"soi":0.3},{"year":1972,"month":1,"soi":0.5},{"year":1972,"month":2,"soi":1.1},{"year":1972,"month":3,"soi":0.6},{"year":1972,"month":4,"soi":-0.1},{"year":1972,"month":5,"soi":-1.6},{"year":1972,"month":6,"soi":-0.5},{"year":1972,"month":7,"soi":-1.4},{"year":1972,"month":8,"soi":-0.5},{"year":1972,"month":9,"soi":-1.4},{"year":1972,"month":10,"soi":-0.9},{"year":1972,"month":11,"soi":-0.3},{"year":1972,"month":12,"soi":-1.3},{"year":1973,"month":1,"soi":-0.3},{"year":1973,"month":2,"soi":-1.4},{"year":1973,"month":3,"soi":0.7},{"year":1973,"month":4,"soi":0.1},{"year":1973,"month":5,"soi":0.4},{"year":1973,"month":6,"soi":1.1},{"year":1973,"month":7,"soi":0.6},{"year":1973,"month":8,"soi":1.3},{"year":1973,"month":9,"soi":1.2},{"year":1973,"month":10,"soi":0.8},{"year":1973,"month":11,"soi":2.6},{"year":1973,"month":12,"soi":1.8},{"year":1974,"month":1,"soi":2.4},{"year":1974,"month":2,"soi":2.1},{"year":1974,"month":3,"soi":2.4},{"year":1974,"month":4,"soi":0.9},{"year":1974,"month":5,"soi":1.0},{"year":1974,"month":6,"soi":0.4},{"year":1974,"month":7,"soi":1.1},{"year":1974,"month":8,"soi":0.8},{"year":1974,"month":9,"soi":1.1},{"year":1974,"month":10,"soi":0.9},{"year":1974,"month":11,"soi":-0.1},{"year":1974,"month":12,"soi":0.2},{"year":1975,"month":1,"soi":-0.5,"olr":-0.2},{"year":1975,"month":2,"soi":0.8,"olr":1.1},{"year":1975,"month":3,"soi":1.6,"olr":1.1},{"year":1975,"month":4,"soi":1.2,"olr":0.7},{"year":1975,"month":5,"soi":0.6,"olr":1.4},{"year":1975,"month":6,"soi":1.3,"olr":1.0},{"year":1975,"month":7,"soi":1.9,"olr":1.2},{"year":1975,"month":8,"soi":2.0,"olr":1.4},{"year":1975,"month":9,"soi":2.1,"olr":1.3},{"year":1975,"month":10,"soi":1.7,"olr":1.4},{"year":1975,"month":11,"soi":1.2,"olr":1.3},{"year":1975,"month":12,"soi":2.1,"olr":1.9},{"year":1976,"month":1,"soi":1.4,"olr":1.1},{"year":1976,"month":2,"soi":1.7,"olr":1.2},{"year":1976,"month":3,"soi":1.7,"olr":0.3},{"year":1976,"month":4,"soi":0.3,"olr":0.7},{"year":1976,"month":5,"soi":0.4,"olr":0.4},{"year":1976,"month":6,"soi":0.3,"olr":-0.4},{"year":1976,"month":7,"soi":-0.9,"olr":-0.5},{"year":1976,"month":8,"soi":-0.8,"olr":-0.6},{"year":1976,"month":9,"soi":-1.1,"olr":-0.3},{"year":1976,"month":10,"soi":0.4,"olr":-0.5},{"year":1976,"month":11,"soi":0.7,"olr":0.2},{"year":1976,"month":12,"soi":-0.3,"olr":-0.8},{"year":1977,"month":1,"soi":-0.4,"olr":-0.7},{"year":1977,"month":2,"soi":1.2,"olr":0.6},{"year":1977,"month":3,"soi":-0.5,"olr":-1.1},{"year":1977,"month":4,"soi":-0.4,"olr":-0.0},{"year":1977,"month":5,"soi":-0.5,"olr":0.4},{"year":1977,"month":6,"soi":-0.9,"olr":0.4},{"year":1977,"month":7,"soi":-1.1,"olr":-0.2},{"year":1977,"month":8,"soi":-0.8,"olr":-0.0},{"year":1977,"month":9,"soi":-0.8,"olr":-0.0},{"year":1977,"month":10,"soi":-1.0,"olr":-0.2},{"year":1977,"month":11,"soi":-1.3,"olr":-0.7},{"year":1977,"month":12,"soi":-1.1,"olr":-1.9},{"year":1978,"month":1,"soi":-0.3},{"year":1978,"month":2,"soi":-2.7},{"year":1978,"month":3,"soi":-0.2},{"year":1978,"month":4,"soi":-0.3},{"year":1978,"month":5,"soi":1.4},{"year":1978,"month":6,"soi":0.7},{"year":1978,"month":7,"soi":0.6},{"year":1978,"month":8,"soi":0.4},{"year":1978,"month":9,"soi":0.1},{"year":1978,"month":10,"soi":-0.4},{"year":1978,"month":11,"soi":-0.0},{"year":1978,"month":12,"soi":-0.1},{"year":1979,"month":1,"soi":-0.4,"olr":-0.7},{"year":1979,"month":2,"soi":1.0,"olr":-0.6},{"year":1979,"month":3,"soi":0.1,"olr":-0.3},{"year":1979,"month":4,"soi":-0.1,"olr":0.3},{"year":1979,"month":5,"soi":0.5,"olr":0.0},{"year":1979,"month":6,"soi":0.6,"olr":0.3},{"year":1979,"month":7,"soi":1.3,"olr":0.5},{"year":1979,"month":8,"soi":-0.2,"olr":0.2},{"year":1979,"month":9,"soi":0.1,"olr":-0.1},{"year":1979,"month":10,"soi":-0.1,"olr":-0.7},{"year":1979,"month":11,"soi":-0.4,"olr":-0.5},{"year":1979,"month":12,"soi":-0.7,"olr":-0.5},{"year":1980,"month":1,"soi":0.4,"olr":0.6},{"year":1980,"month":2,"soi":0.3,"olr":0.4},{"year":1980,"month":3,"soi":-0.4,"olr":-1.1},{"year":1980,"month":4,"soi":-0.6,"olr":0.0},{"year":1980,"month":5,"soi":-0.0,"olr":-0.2},{"year":1980,"month":6,"soi":-0.0,"olr":-0.7},{"year":1980,"month":7,"soi":-0.0,"olr":-0.3},{"year":1980,"month":8,"soi":0.4,"olr":-0.9},{"year":1980,"month":9,"soi":-0.5,"olr":0.0},{"year":1980,"month":10,"soi":0.0,"olr":-0.3},{"year":1980,"month":11,"soi":-0.3,"olr":-0.4},{"year":1980,"month":12,"soi":-0.1,"olr":0.3},{"year":1981,"month":1,"soi":0.4,"olr":0.4},{"year":1981,"month":2,"soi":-0.2,"olr":-0.7},{"year":1981,"month":3,"soi":-1.3,"olr":-0.9},{"year":1981,"month":4,"soi":-0.1,"olr":-0.9},{"year":1981,"month":5,"soi":0.8,"olr":0.5},{"year":1981,"month":6,"soi":1.2,"olr":0.4},{"year":1981,"month":7,"soi":0.8,"olr":0.1},{"year":1981,"month":8,"soi":0.7,"olr":0.9},{"year":1981,"month":9,"soi":0.3,"olr":-0.0},{"year":1981,"month":10,"soi":-0.4,"olr":0.2},{"year":1981,"month":11,"soi":0.2,"olr":0.3},{"year":1981,"month":12,"soi":0.5,"olr":-0.2},{"year":1982,"month":1,"soi":1.2,"olr":0.9,"nino34_anom":0.08},{"year":1982,"month":2,"soi":0.3,"olr":0.1,"nino34_anom":-0.2},{"year":1982,"month":3,"soi":0.6,"olr":-0.6,"nino34_anom":-0.14},{"year":1982,"month":4,"soi":0.1,"olr":-0.0,"nino34_anom":0.02},{"year":1982,"month":5,"soi":-0.3,"olr":0.4,"nino34_anom":0.49},{"year":1982,"month":6,"soi":-1.0,"olr":-0.2,"nino34_anom":0.65},{"year":1982,"month":7,"soi":-1.5,"olr":-1.2,"nino34_anom":0.27},{"year":1982,"month":8,"soi":-1.7,"olr":-1.6,"nino34_anom":0.86},{"year":1982,"month":9,"soi":-1.7,"olr":-1.4,"nino34_anom":1.24},{"year":1982,"month":10,"soi":-1.7,"olr":-1.8,"nino34_anom":1.73},{"year":1982,"month":11,"soi":-2.6,"olr":-2.0,"nino34_anom":1.68},{"year":1982,"month":12,"soi":-2.2,"olr":-0.9,"nino34_anom":2.21},{"year":1983,"month":1,"soi":-3.5,"olr":-1.5,"nino34_anom":2.13},{"year":1983,"month":2,"soi":-3.6,"olr":-0.7,"nino34_anom":1.81},{"year":1983,"month":3,"soi":-2.4,"olr":0.1,"nino34_anom":1.22},{"year":1983,"month":4,"soi":-0.9,"olr":0.3,"nino34_anom":0.68},{"year":1983,"month":5,"soi":0.6,"olr":-0.8,"nino34_anom":0.68},{"year":1983,"month":6,"soi":0.0,"olr":-0.9,"nino34_anom":0.45},{"year":1983,"month":7,"soi":-0.6,"olr":-1.0,"nino34_anom":-0.33},{"year":1983,"month":8,"soi":0.1,"olr":-0.1,"nino34_anom":-0.44},{"year":1983,"month":9,"soi":0.9,"olr":-0.1,"nino34_anom":-0.38},{"year":1983,"month":10,"soi":0.4,"olr":0.3,"nino34_anom":-1.02},{"year":1983,"month":11,"soi":-0.1,"olr":0.2,"nino34_anom":-1.29},{"year":1983,"month":12,"soi":0.0,"olr":1.1,"nino34_anom":-1.16},{"year":1984,"month":1,"soi":0.2,"olr":1.7,"nino34_anom":-0.96},{"year":1984,"month":2,"soi":0.9,"olr":1.9,"nino34_anom":-0.16},{"year":1984,"month":3,"soi":-0.2,"olr":1.2,"nino34_anom":-0.52},{"year":1984,"month":4,"soi":0.3,"olr":1.1,"nino34_anom":-0.54},{"year":1984,"month":5,"soi":0.2,"olr":0.7,"nino34_anom":-0.69},{"year":1984,"month":6,"soi":-0.3,"olr":0.5,"nino34_anom":-1.03},{"year":1984,"month":7,"soi":0.2,"olr":0.1,"nino34_anom":-0.68},{"year":1984,"month":8,"soi":0.4,"olr":0.2,"nino34_anom":-0.54},{"year":1984,"month":9,"soi":0.1,"olr":0.3,"nino34_anom":-0.41},{"year":1984,"month":10,"soi":-0.3,"olr":0.2,"nino34_anom":-0.75},{"year":1984,"month":11,"soi":0.3,"olr":-0.2,"nino34_anom":-1.3},{"year":1984,"month":12,"soi":-0.1,"olr":0.1,"nino34_anom":-1.48},{"year":1985,"month":1,"soi":-0.3,"olr":0.2,"nino34_anom":-1.3},{"year":1985,"month":2,"soi":1.2,"olr":1.2,"nino34_anom":-0.92},{"year":1985,"month":3,"soi":0.8,"olr":-0.7,"nino34_anom":-0.89},{"year":1985,"month":4,"soi":1.2,"olr":0.8,"nino34_anom":-1.1},{"year":1985,"month":5,"soi":0.4,"olr":1.1,"nino34_anom":-1.08},{"year":1985,"month":6,"soi":-0.4,"olr":0.5,"nino34_anom":-1.08},{"year":1985,"month":7,"soi":-0.1,"olr":0.3,"nino34_anom":-0.8},{"year":1985,"month":8,"soi":1.0,"olr":0.4,"nino34_anom":-0.63},{"year":1985,"month":9,"soi":0.0,"olr":-0.0,"nino34_anom":-0.77},{"year":1985,"month":10,"soi":-0.4,"olr":0.2,"nino34_anom":-0.74},{"year":1985,"month":11,"soi":-0.2,"olr":-0.1,"nino34_anom":-0.59},{"year":1985,"month":12,"soi":0.2,"olr":0.1,"nino34_anom":-0.59},{"year":1986,"month":1,"soi":1.0,"olr":0.2,"nino34_anom":-0.72},{"year":1986,"month":2,"soi":-1.0,"olr":0.9,"nino34_anom":-0.78},{"year":1986,"month":3,"soi":0.5,"olr":1.1,"nino34_anom":-0.6},{"year":1986,"month":4,"soi":0.3,"olr":0.4,"nino34_anom":-0.52},{"year":1986,"month":5,"soi":-0.2,"olr":0.4,"nino34_anom":-0.56},{"year":1986,"month":6,"soi":1.0,"olr":-0.2,"nino34_anom":-0.33},{"year":1986,"month":7,"soi":0.3,"olr":-0.2,"nino34_anom":-0.04},{"year":1986,"month":8,"soi":-0.4,"olr":0.2,"nino34_anom":0.19},{"year":1986,"month":9,"soi":-0.5,"olr":-1.0,"nino34_anom":0.4},{"year":1986,"month":10,"soi":0.6,"olr":-0.8,"nino34_anom":0.51},{"year":1986,"month":11,"soi":-1.2,"olr":-1.5,"nino34_anom":0.54},{"year":1986,"month":12,"soi":-1.4,"olr":-2.4,"nino34_anom":0.82},{"year":1987,"month":1,"soi":-0.7,"olr":-2.3,"nino34_anom":0.94},{"year":1987,"month":2,"soi":-1.2,"olr":-2.3,"nino34_anom":0.82},{"year":1987,"month":3,"soi":-1.3,"olr":-1.3,"nino34_anom":0.89},{"year":1987,"month":4,"soi":-1.4,"olr":-1.3,"nino34_anom":0.45},{"year":1987,"month":5,"soi":-1.3,"olr":-1.9,"nino34_anom":0.32},{"year":1987,"month":6,"soi":-1.1,"olr":-1.2,"nino34_anom":0.72},{"year":1987,"month":7,"soi":-1.4,"olr":-2.2,"nino34_anom":1.04},{"year":1987,"month":8,"soi":-0.9,"olr":-1.6,"nino34_anom":1.2},{"year":1987,"month":9,"soi":-1.0,"olr":-0.6,"nino34_anom":1.32},{"year":1987,"month":10,"soi":-0.4,"olr":-1.2,"nino34_anom":0.97},{"year":1987,"month":11,"soi":-0.0,"olr":-0.7,"nino34_anom":0.85},{"year":1987,"month":12,"soi":-0.5,"olr":-1.3,"nino34_anom":0.77},{"year":1988,"month":1,"soi":-0.1,"olr":-0.9,"nino34_anom":0.67},{"year":1988,"month":2,"soi":-0.4,"olr":-0.7,"nino34_anom":0.22},{"year":1988,"month":3,"soi":0.6,"olr":0.4,"nino34_anom":0.06},{"year":1988,"month":4,"soi":0.1,"olr":0.2,"nino34_anom":-0.55},{"year":1988,"month":5,"soi":0.9,"olr":0.6,"nino34_anom":-1.32},{"year":1988,"month":6,"soi":0.1,"olr":0.9,"nino34_anom":-1.7},{"year":1988,"month":7,"soi":1.0,"olr":0.9,"nino34_anom":-1.73},{"year":1988,"month":8,"soi":1.5,"olr":1.1,"nino34_anom":-1.43},{"year":1988,"month":9,"soi":1.8,"olr":1.1,"nino34_anom":-0.93},{"year":1988,"month":10,"soi":1.4,"olr":0.8,"nino34_anom":-2.01},{"year":1988,"month":11,"soi":1.7,"olr":1.2,"nino34_anom":-2.22},{"year":1988,"month":12,"soi":1.2,"olr":1.6,"nino34_anom":-2.01},{"year":1989,"month":1,"soi":1.5,"olr":1.7,"nino34_anom":-2.0},{"year":1989,"month":2,"soi":1.2,"olr":1.7,"nino34_anom":-1.48},{"year":1989,"month":3,"soi":1.1,"olr":1.3,"nino34_anom":-1.44},{"year":1989,"month":4,"soi":1.6,"olr":0.6,"nino34_anom":-1.32},{"year":1989,"month":5,"soi":1.2,"olr":0.4,"nino34_anom":-0.89},{"year":1989,"month":6,"soi":0.7,"olr":0.6,"nino34_anom":-0.67},{"year":1989,"month":7,"soi":0.9,"olr":0.4,"nino34_anom":-0.57},{"year":1989,"month":8,"soi":-0.3,"olr":0.5,"nino34_anom":-0.72},{"year":1989,"month":9,"soi":0.5,"olr":0.5,"nino34_anom":-0.51},{"year":1989,"month":10,"soi":0.8,"olr":0.2,"nino34_anom":-0.55},{"year":1989,"month":11,"soi":-0.2,"olr":-0.6,"nino34_anom":-0.62},{"year":1989,"month":12,"soi":-0.5,"olr":-0.2,"nino34_anom":-0.2},{"year":1990,"month":1,"soi":-0.1,"olr":-1.0,"nino34_anom":-0.11},{"year":1990,"month":2,"soi":-1.8,"olr":-1.0,"nino34_anom":0.01},{"year":1990,"month":3,"soi":-0.4,"olr":-1.4,"nino34_anom":-0.18},{"year":1990,"month":4,"soi":0.2,"olr":-0.7,"nino34_anom":-0.06},{"year":1990,"month":5,"soi":1.2,"olr":-0.0,"nino34_anom":0.04},{"year":1990,"month":6,"soi":0.3,"olr":0.1,"nino34_anom":-0.26},{"year":1990,"month":7,"soi":0.5,"olr":-0.2,"nino34_anom":-0.03},{"year":1990,"month":8,"soi":-0.2,"olr":-0.7,"nino34_anom":0.09},{"year":1990,"month":9,"soi":-0.7,"olr":-0.7,"nino34_anom":-0.03},{"year":1990,"month":10,"soi":0.3,"olr":-0.1,"nino34_anom":0.18},{"year":1990,"month":11,"soi":-0.5,"olr":-0.5,"nino34_anom":-0.09},{"year":1990,"month":12,"soi":-0.2,"olr":-0.5,"nino34_anom":0.22},{"year":1991,"month":1,"soi":0.6,"olr":-0.4,"nino34_anom":0.33},{"year":1991,"month":2,"soi":0.3,"olr":-0.6,"nino34_anom":0.14},{"year":1991,"month":3,"soi":-0.7,"olr":-0.4,"nino34_anom":-0.08},{"year":1991,"month":4,"soi":-0.6,"olr":-0.0,"nino34_anom":0.08},{"year":1991,"month":5,"soi":-1.0,"olr":-0.1,"nino34_anom":0.25},{"year":1991,"month":6,"soi":-0.1,"olr":-0.2,"nino34_anom":0.39},{"year":1991,"month":7,"soi":0.0,"olr":-0.5,"nino34_anom":0.47},{"year":1991,"month":8,"soi":-0.4,"olr":-1.0,"nino34_anom":0.6},{"year":1991,"month":9,"soi":-1.5,"olr":-0.7,"nino34_anom":0.31},{"year":1991,"month":10,"soi":-1.0,"olr":-0.6,"nino34_anom":0.64},{"year":1991,"month":11,"soi":-0.7,"olr":-2.5,"nino34_anom":0.89},{"year":1991,"month":12,"soi":-1.8,"olr":-1.8,"nino34_anom":1.5},{"year":1992,"month":1,"soi":-2.9,"olr":-2.2,"nino34_anom":1.67},{"year":1992,"month":2,"soi":-0.9,"olr":-1.3,"nino34_anom":1.55},{"year":1992,"month":3,"soi":-2.0,"olr":-2.0,"nino34_anom":1.16},{"year":1992,"month":4,"soi":-1.0,"olr":-1.6,"nino34_anom":1.0},{"year":1992,"month":5,"soi":0.3,"olr":-1.8,"nino34_anom":0.91},{"year":1992,"month":6,"soi":-0.6,"olr":-1.0,"nino34_anom":0.42},{"year":1992,"month":7,"soi":-0.6,"olr":-0.4,"nino34_anom":0.15},{"year":1992,"month":8,"soi":0.4,"olr":-0.2,"nino34_anom":-0.08},{"year":1992,"month":9,"soi":0.1,"olr":-0.0,"nino34_anom":-0.16},{"year":1992,"month":10,"soi":-1.4,"olr":-0.5,"nino34_anom":-0.5},{"year":1992,"month":11,"soi":-0.7,"olr":-1.1,"nino34_anom":-0.18},{"year":1992,"month":12,"soi":-0.6,"olr":-1.5,"nino34_anom":0.14},{"year":1993,"month":1,"soi":-0.9,"olr":-0.7,"nino34_anom":0.16},{"year":1993,"month":2,"soi":-0.7,"olr":-1.6,"nino34_anom":0.34},{"year":1993,"month":3,"soi":-0.5,"olr":-1.0,"nino34_anom":0.23},{"year":1993,"month":4,"soi":-1.2,"olr":-2.0,"nino34_anom":0.32},{"year":1993,"month":5,"soi":-0.3,"olr":-1.5,"nino34_anom":0.65},{"year":1993,"month":6,"soi":-0.8,"olr":-1.4,"nino34_anom":0.15},{"year":1993,"month":7,"soi":-0.8,"olr":-1.3,"nino34_anom":0.22},{"year":1993,"month":8,"soi":-0.9,"olr":-0.6,"nino34_anom":-0.04},{"year":1993,"month":9,"soi":-0.7,"olr":-0.9,"nino34_anom":0.24},{"year":1993,"month":10,"soi":-1.1,"olr":-1.5,"nino34_anom":0.19},{"year":1993,"month":11,"soi":-0.1,"olr":-0.1,"nino34_anom":0.08},{"year":1993,"month":12,"soi":0.2,"olr":-0.7,"nino34_anom":0.1},{"year":1994,"month":1,"soi":-0.1,"olr":-0.1,"nino34_anom":0.02},{"year":1994,"month":2,"soi":0.3,"olr":0.6,"nino34_anom":-0.08},{"year":1994,"month":3,"soi":-0.7,"olr":0.3,"nino34_anom":0.15},{"year":1994,"month":4,"soi":-1.3,"olr":-0.3,"nino34_anom":0.08},{"year":1994,"month":5,"soi":-0.7,"olr":-0.1,"nino34_anom":0.12},{"year":1994,"month":6,"soi":-0.4,"olr":0.1,"nino34_anom":0.13},{"year":1994,"month":7,"soi":-1.3,"olr":-0.3,"nino34_anom":-0.01},{"year":1994,"month":8,"soi":-1.2,"olr":-0.6,"nino34_anom":0.4},{"year":1994,"month":9,"soi":-1.6,"olr":-1.0,"nino34_anom":0.28},{"year":1994,"month":10,"soi":-1.1,"olr":-0.6,"nino34_anom":0.6},{"year":1994,"month":11,"soi":-0.6,"olr":-1.4,"nino34_anom":0.91},{"year":1994,"month":12,"soi":-1.2,"olr":-2.8,"nino34_anom":1.15},{"year":1995,"month":1,"soi":-0.4,"olr":-1.7,"nino34_anom":0.75},{"year":1995,"month":2,"soi":-0.1,"olr":-0.6,"nino34_anom":0.64},{"year":1995,"month":3,"soi":0.8,"olr":-0.0,"nino34_anom":0.3},{"year":1995,"month":4,"soi":-0.7,"olr":0.2,"nino34_anom":0.07},{"year":1995,"month":5,"soi":-0.4,"olr":0.2,"nino34_anom":-0.21},{"year":1995,"month":6,"soi":0.1,"olr":0.4,"nino34_anom":-0.36},{"year":1995,"month":7,"soi":0.4,"olr":0.4,"nino34_anom":-0.21},{"year":1995,"month":8,"soi":0.3,"olr":0.7,"nino34_anom":-0.57},{"year":1995,"month":9,"soi":0.3,"olr":0.4,"nino34_anom":-0.66},{"year":1995,"month":10,"soi":0.0,"olr":0.9,"nino34_anom":-0.94},{"year":1995,"month":11,"soi":0.0,"olr":0.8,"nino34_anom":-1.01},{"year":1995,"month":12,"soi":-0.5,"olr":1.0,"nino34_anom":-0.91},{"year":1996,"month":1,"soi":1.0,"olr":1.7,"nino34_anom":-0.83},{"year":1996,"month":2,"soi":0.3,"olr":1.6,"nino34_anom":-0.77},{"year":1996,"month":3,"soi":1.1,"olr":1.1,"nino34_anom":-0.66},{"year":1996,"month":4,"soi":0.8,"olr":0.4,"nino34_anom":-0.49},{"year":1996,"month":5,"soi":0.3,"olr":0.4,"nino34_anom":-0.51},{"year":1996,"month":6,"soi":1.2,"olr":0.5,"nino34_anom":-0.48},{"year":1996,"month":7,"soi":0.7,"olr":0.5,"nino34_anom":-0.37},{"year":1996,"month":8,"soi":0.7,"olr":0.5,"nino34_anom":-0.31},{"year":1996,"month":9,"soi":0.6,"olr":0.6,"nino34_anom":-0.35},{"year":1996,"month":10,"soi":0.6,"olr":0.5,"nino34_anom":-0.55},{"year":1996,"month":11,"soi":-0.1,"olr":0.5,"nino34_anom":-0.43},{"year":1996,"month":12,"soi":0.9,"olr":0.7,"nino34_anom":-0.6},{"year":1997,"month":1,"soi":0.5,"olr":0.5,"nino34_anom":-0.61},{"year":1997,"month":2,"soi":1.7,"olr":0.5,"nino34_anom":-0.39},{"year":1997,"month":3,"soi":-0.4,"olr":-1.0,"nino34_anom":-0.36},{"year":1997,"month":4,"soi":-0.6,"olr":-1.2,"nino34_anom":-0.11},{"year":1997,"month":5,"soi":-1.3,"olr":-1.7,"nino34_anom":0.4},{"year":1997,"month":6,"soi":-1.4,"olr":-0.9,"nino34_anom":0.81},{"year":1997,"month":7,"soi":-0.8,"olr":-1.5,"nino34_anom":1.27},{"year":1997,"month":8,"soi":-1.4,"olr":-1.7,"nino34_anom":1.68},{"year":1997,"month":9,"soi":-1.4,"olr":-1.4,"nino34_anom":1.84},{"year":1997,"month":10,"soi":-1.5,"olr":-2.6,"nino34_anom":1.96},{"year":1997,"month":11,"soi":-1.2,"olr":-0.6,"nino34_anom":2.11},{"year":1997,"month":12,"soi":-1.0,"olr":-1.5,"nino34_anom":2.1},{"year":1998,"month":1,"soi":-2.7,"olr":-0.7,"nino34_anom":2.03},{"year":1998,"month":2,"soi":-2.0,"olr":-0.3,"nino34_anom":1.74},{"year":1998,"month":3,"soi":-2.4,"olr":0.1,"nino34_anom":1.18},{"year":1998,"month":4,"soi":-1.4,"olr":1.0,"nino34_anom":0.5},{"year":1998,"month":5,"soi":0.3,"olr":-0.3,"nino34_anom":0.45},{"year":1998,"month":6,"soi":1.0,"olr":-0.1,"nino34_anom":-0.75},{"year":1998,"month":7,"soi":1.2,"olr":0.5,"nino34_anom":-1.15},{"year":1998,"month":8,"soi":1.2,"olr":0.6,"nino34_anom":-1.2},{"year":1998,"month":9,"soi":1.0,"olr":0.9,"nino34_anom":-1.03},{"year":1998,"month":10,"soi":1.1,"olr":0.8,"nino34_anom":-1.34},{"year":1998,"month":11,"soi":1.0,"olr":1.0,"nino34_anom":-1.31},{"year":1998,"month":12,"soi":1.4,"olr":1.3,"nino34_anom":-1.73},{"year":1999,"month":1,"soi":1.8,"olr":1.8,"nino34_anom":-1.58},{"year":1999,"month":2,"soi":1.0,"olr":1.3,"nino34_anom":-1.1},{"year":1999,"month":3,"soi":1.3,"olr":1.5,"nino34_anom":-0.89},{"year":1999,"month":4,"soi":1.4,"olr":1.0,"nino34_anom":-0.99},{"year":1999,"month":5,"soi":0.2,"olr":0.7,"nino34_anom":-0.92},{"year":1999,"month":6,"soi":0.3,"olr":0.5,"nino34_anom":-1.08},{"year":1999,"month":7,"soi":0.5,"olr":0.2,"nino34_anom":-1.03},{"year":1999,"month":8,"soi":0.4,"olr":0.7,"nino34_anom":-1.22},{"year":1999,"month":9,"soi":-0.1,"olr":1.0,"nino34_anom":-1.03},{"year":1999,"month":10,"soi":1.0,"olr":0.9,"nino34_anom":-1.19},{"year":1999,"month":11,"soi":1.0,"olr":0.7,"nino34_anom":-1.63},{"year":1999,"month":12,"soi":1.4,"olr":1.8,"nino34_anom":-1.65},{"year":2000,"month":1,"soi":0.7,"olr":1.7,"nino34_anom":-1.77},{"year":2000,"month":2,"soi":1.7,"olr":2.2,"nino34_anom":-1.52},{"year":2000,"month":3,"soi":1.3,"olr":1.8,"nino34_anom":-1.13},{"year":2000,"month":4,"soi":1.2,"olr":1.1,"nino34_anom":-0.9},{"year":2000,"month":5,"soi":0.4,"olr":0.4,"nino34_anom":-0.97},{"year":2000,"month":6,"soi":-0.2,"olr":0.8,"nino34_anom":-0.7},{"year":2000,"month":7,"soi":-0.2,"olr":0.8,"nino34_anom":-0.73},{"year":2000,"month":8,"soi":0.7,"olr":-0.1,"nino34_anom":-0.51},{"year":2000,"month":9,"soi":0.9,"olr":0.5,"nino34_anom":-0.52},{"year":2000,"month":10,"soi":1.1,"olr":0.4,"nino34_anom":-0.71},{"year":2000,"month":11,"soi":1.8,"olr":0.7,"nino34_anom":-0.9},{"year":2000,"month":12,"soi":0.8,"olr":1.0,"nino34_anom":-1.05},{"year":2001,"month":1,"soi":1.0,"olr":1.5,"nino34_anom":-0.76},{"year":2001,"month":2,"soi":1.7,"olr":0.6,"nino34_anom":-0.56},{"year":2001,"month":3,"soi":0.9,"olr":0.8,"nino34_anom":-0.37},{"year":2001,"month":4,"soi":0.2,"olr":0.0,"nino34_anom":-0.56},{"year":2001,"month":5,"soi":-0.5,"olr":-0.2,"nino34_anom":-0.46},{"year":2001,"month":6,"soi":0.3,"olr":0.0,"nino34_anom":-0.16},{"year":2001,"month":7,"soi":-0.2,"olr":-0.0,"nino34_anom":-0.11},{"year":2001,"month":8,"soi":-0.4,"olr":-0.4,"nino34_anom":-0.09},{"year":2001,"month":9,"soi":0.2,"olr":0.3,"nino34_anom":-0.19},{"year":2001,"month":10,"soi":-0.0,"olr":-0.1,"nino34_anom":-0.25},{"year":2001,"month":11,"soi":0.7,"olr":-0.4,"nino34_anom":-0.48},{"year":2001,"month":12,"soi":-0.8,"olr":-1.8,"nino34_anom":-0.53},{"year":2002,"month":1,"soi":0.4,"olr":-0.2,"nino34_anom":-0.2},{"year":2002,"month":2,"soi":1.1,"olr":-1.2,"nino34_anom":0.03},{"year":2002,"month":3,"soi":-0.2,"olr":-1.0,"nino34_anom":-0.06},{"year":2002,"month":4,"soi":-0.1,"olr":0.3,"nino34_anom":0.03},{"year":2002,"month":5,"soi":-0.8,"olr":0.1,"nino34_anom":0.19},{"year":2002,"month":6,"soi":-0.2,"olr":-0.7,"nino34_anom":0.6},{"year":2002,"month":7,"soi":-0.5,"olr":0.2,"nino34_anom":0.58},{"year":2002,"month":8,"soi":-1.0,"olr":-1.6,"nino34_anom":0.66},{"year":2002,"month":9,"soi":-0.6,"olr":-1.9,"nino34_anom":0.85},{"year":2002,"month":10,"soi":-0.4,"olr":-1.5,"nino34_anom":1.02},{"year":2002,"month":11,"soi":-0.5,"olr":-1.8,"nino34_anom":1.2},{"year":2002,"month":12,"soi":-1.1,"olr":-1.6,"nino34_anom":1.3},{"year":2003,"month":1,"soi":-0.2,"olr":-2.3,"nino34_anom":0.88},{"year":2003,"month":2,"soi":-0.7,"olr":-1.1,"nino34_anom":0.65},{"year":2003,"month":3,"soi":-0.3,"olr":-0.8,"nino34_anom":0.5},{"year":2003,"month":4,"soi":-0.1,"olr":0.3,"nino34_anom":-0.14},{"year":2003,"month":5,"soi":-0.3,"olr":0.1,"nino34_anom":-0.6},{"year":2003,"month":6,"soi":-0.6,"olr":0.8,"nino34_anom":-0.34},{"year":2003,"month":7,"soi":0.3,"olr":-0.2,"nino34_anom":0.04},{"year":2003,"month":8,"soi":0.1,"olr":0.5,"nino34_anom":0.04},{"year":2003,"month":9,"soi":-0.1,"olr":-0.0,"nino34_anom":0.18},{"year":2003,"month":10,"soi":0.0,"olr":-0.0,"nino34_anom":0.42},{"year":2003,"month":11,"soi":-0.3,"olr":0.5,"nino34_anom":0.21},{"year":2003,"month":12,"soi":1.1,"olr":-0.1,"nino34_anom":0.34},{"year":2004,"month":1,"soi":-1.3,"olr":-0.9,"nino34_anom":0.22},{"year":2004,"month":2,"soi":1.2,"olr":0.4,"nino34_anom":0.16},{"year":2004,"month":3,"soi":0.4,"olr":-0.5,"nino34_anom":-0.18},{"year":2004,"month":4,"soi":-0.9,"olr":-0.8,"nino34_anom":-0.04},{"year":2004,"month":5,"soi":1.0,"olr":0.3,"nino34_anom":0.07},{"year":2004,"month":6,"soi":-0.8,"olr":-1.1,"nino34_anom":-0.0},{"year":2004,"month":7,"soi":-0.5,"olr":0.1,"nino34_anom":0.47},{"year":2004,"month":8,"soi":-0.3,"olr":-0.4,"nino34_anom":0.61},{"year":2004,"month":9,"soi":-0.3,"olr":-0.3,"nino34_anom":0.67},{"year":2004,"month":10,"soi":-0.1,"olr":-0.3,"nino34_anom":0.64},{"year":2004,"month":11,"soi":-0.7,"olr":-0.8,"nino34_anom":0.59},{"year":2004,"month":12,"soi":-0.8,"olr":-0.1,"nino34_anom":0.63},{"year":2005,"month":1,"soi":0.3,"olr":-0.1,"nino34_anom":0.61},{"year":2005,"month":2,"soi":-3.1,"olr":-2.2,"nino34_anom":0.24},{"year":2005,"month":3,"soi":0.3,"olr":0.0,"nino34_anom":0.27},{"year":2005,"month":4,"soi":-0.6,"olr":-0.5,"nino34_anom":0.13},{"year":2005,"month":5,"soi":-0.8,"olr":-0.2,"nino34_anom":0.22},{"year":2005,"month":6,"soi":0.4,"olr":0.1,"nino34_anom":0.2},{"year":2005,"month":7,"soi":0.2,"olr":-0.6,"nino34_anom":0.08},{"year":2005,"month":8,"soi":-0.3,"olr":0.3,"nino34_anom":0.06},{"year":2005,"month":9,"soi":0.4,"olr":-0.1,"nino34_anom":-0.12},{"year":2005,"month":10,"soi":1.2,"olr":-0.0,"nino34_anom":-0.07},{"year":2005,"month":11,"soi":-0.2,"olr":0.4,"nino34_anom":-0.54},{"year":2005,"month":12,"soi":-0.0,"olr":0.8,"nino34_anom":-0.8},{"year":2006,"month":1,"soi":1.7,"olr":0.8,"nino34_anom":-0.93},{"year":2006,"month":2,"soi":0.1,"olr":0.4,"nino34_anom":-0.67},{"year":2006,"month":3,"soi":1.8,"olr":1.1,"nino34_anom":-0.66},{"year":2006,"month":4,"soi":1.1,"olr":0.3,"nino34_anom":-0.28},{"year":2006,"month":5,"soi":-0.5,"olr":0.7,"nino34_anom":-0.06},{"year":2006,"month":6,"soi":-0.2,"olr":-0.4,"nino34_anom":0.08},{"year":2006,"month":7,"soi":-0.6,"olr":0.0,"nino34_anom":-0.01},{"year":2006,"month":8,"soi":-1.0,"olr":-0.5,"nino34_anom":0.33},{"year":2006,"month":9,"soi":-0.6,"olr":-0.5,"nino34_anom":0.53},{"year":2006,"month":10,"soi":-1.3,"olr":-1.0,"nino34_anom":0.65},{"year":2006,"month":11,"soi":0.1,"olr":-0.7,"nino34_anom":0.85},{"year":2006,"month":12,"soi":-0.3,"olr":-0.8,"nino34_anom":1.1},{"year":2007,"month":1,"soi":-0.8,"olr":-1.4,"nino34_anom":0.75},{"year":2007,"month":2,"soi":-0.1,"olr":-0.1,"nino34_anom":0.11},{"year":2007,"month":3,"soi":0.2,"olr":0.4,"nino34_anom":-0.08},{"year":2007,"month":4,"soi":-0.1,"olr":-0.1,"nino34_anom":-0.1},{"year":2007,"month":5,"soi":-0.1,"olr":0.1,"nino34_anom":-0.43},{"year":2007,"month":6,"soi":0.5,"olr":0.4,"nino34_anom":-0.14},{"year":2007,"month":7,"soi":-0.3,"olr":0.7,"nino34_anom":-0.41},{"year":2007,"month":8,"soi":0.4,"olr":0.4,"nino34_anom":-0.58},{"year":2007,"month":9,"soi":0.2,"olr":0.5,"nino34_anom":-0.86},{"year":2007,"month":10,"soi":0.7,"olr":1.0,"nino34_anom":-1.19},{"year":2007,"month":11,"soi":0.9,"olr":0.2,"nino34_anom":-1.42},{"year":2007,"month":12,"soi":1.7,"olr":1.5,"nino34_anom":-1.18},{"year":2008,"month":1,"soi":1.8,"olr":0.6,"nino34_anom":-1.59},{"year":2008,"month":2,"soi":2.6,"olr":2.1,"nino34_anom":-1.49},{"year":2008,"month":3,"soi":1.4,"olr":1.9,"nino34_anom":-0.94},{"year":2008,"month":4,"soi":0.7,"olr":1.2,"nino34_anom":-0.85},{"year":2008,"month":5,"soi":-0.1,"olr":0.9,"nino34_anom":-0.69},{"year":2008,"month":6,"soi":0.6,"olr":0.3,"nino34_anom":-0.64},{"year":2008,"month":7,"soi":0.3,"olr":0.5,"nino34_anom":-0.27},{"year":2008,"month":8,"soi":1.0,"olr":0.3,"nino34_anom":-0.07},{"year":2008,"month":9,"soi":1.2,"olr":0.1,"nino34_anom":-0.24},{"year":2008,"month":10,"soi":1.3,"olr":0.7,"nino34_anom":-0.2},{"year":2008,"month":11,"soi":1.3,"olr":0.5,"nino34_anom":-0.35},{"year":2008,"month":12,"soi":1.4,"olr":1.6,"nino34_anom":-0.82},{"year":2009,"month":1,"soi":1.1,"nino34_anom":-0.8},{"year":2009,"month":2,"soi":1.9,"nino34_anom":-0.6},{"year":2009,"month":3,"soi":0.4,"nino34_anom":-0.62},{"year":2009,"month":4,"soi":0.8,"nino34_anom":-0.16},{"year":2009,"month":5,"soi":-0.1,"nino34_anom":0.18},{"year":2009,"month":6,"soi":0.1,"nino34_anom":0.42},{"year":2009,"month":7,"soi":0.2,"nino34_anom":0.53},{"year":2009,"month":8,"soi":-0.2,"nino34_anom":0.69},{"year":2009,"month":9,"soi":0.3,"nino34_anom":0.71},{"year":2009,"month":10,"soi":-1.2,"nino34_anom":0.92},{"year":2009,"month":11,"soi":-0.6,"nino34_anom":1.43},{"year":2009,"month":12,"soi":-0.7,"nino34_anom":1.68},{"year":2010,"month":1,"soi":-1.1,"olr":-2.1,"nino34_anom":1.53},{"year":2010,"month":2,"soi":-1.5,"olr":-2.3,"nino34_anom":1.19},{"year":2010,"month":3,"soi":-0.7,"olr":-1.5,"nino34_anom":1.11},{"year":2010,"month":4,"soi":1.2,"olr":-0.3,"nino34_anom":0.59},{"year":2010,"month":5,"soi":0.9,"olr":0.6,"nino34_anom":-0.11},{"year":2010,"month":6,"soi":0.4,"olr":1.0,"nino34_anom":-0.55},{"year":2010,"month":7,"soi":1.8,"olr":0.8,"nino34_anom":-0.92},{"year":2010,"month":8,"soi":1.8,"olr":1.0,"nino34_anom":-1.21},{"year":2010,"month":9,"soi":2.2,"olr":1.3,"nino34_anom":-1.31},{"year":2010,"month":10,"soi":1.7,"olr":1.3,"nino34_anom":-1.41},{"year":2010,"month":11,"soi":1.3,"olr":1.5,"nino34_anom":-1.44},{"year":2010,"month":12,"soi":2.9,"olr":2.2,"nino34_anom":-1.21},{"year":2011,"month":1,"soi":2.3,"olr":2.0,"nino34_anom":-1.48},{"year":2011,"month":2,"soi":2.7,"olr":2.3,"nino34_anom":-1.19},{"year":2011,"month":3,"soi":2.5,"olr":1.7,"nino34_anom":-0.83},{"year":2011,"month":4,"soi":1.9,"olr":1.1,"nino34_anom":-0.76},{"year":2011,"month":5,"soi":0.4,"olr":0.3,"nino34_anom":-0.39},{"year":2011,"month":6,"soi":0.2,"olr":-0.1,"nino34_anom":-0.31},{"year":2011,"month":7,"soi":1.0,"olr":0.0,"nino34_anom":-0.19},{"year":2011,"month":8,"soi":0.4,"olr":0.2,"nino34_anom":-0.42},{"year":2011,"month":9,"soi":1.0,"olr":0.2,"nino34_anom":-0.67},{"year":2011,"month":10,"soi":0.8,"olr":0.9,"nino34_anom":-0.71},{"year":2011,"month":11,"soi":1.1,"olr":0.8,"nino34_anom":-0.98},{"year":2011,"month":12,"soi":2.5,"olr":1.5,"nino34_anom":-0.99},{"year":2012,"month":1,"soi":1.1,"olr":1.7,"nino34_anom":-0.65},{"year":2012,"month":2,"soi":0.5,"olr":1.9,"nino34_anom":-0.55},{"year":2012,"month":3,"soi":0.7,"olr":0.9,"nino34_anom":-0.44},{"year":2012,"month":4,"soi":-0.3,"olr":0.1,"nino34_anom":-0.51},{"year":2012,"month":5,"soi":0.0,"olr":-0.0,"nino34_anom":-0.19},{"year":2012,"month":6,"soi":-0.4,"olr":0.1,"nino34_anom":0.24},{"year":2012,"month":7,"soi":-0.0,"olr":-0.8,"nino34_anom":0.27},{"year":2012,"month":8,"soi":-0.2,"olr":0.1,"nino34_anom":0.68},{"year":2012,"month":9,"soi":0.2,"olr":-0.5,"nino34_anom":0.44},{"year":2012,"month":10,"soi":0.3,"olr":-0.4,"nino34_anom":0.36},{"year":2012,"month":11,"soi":0.3,"olr":-0.2,"nino34_anom":0.5},{"year":2012,"month":12,"soi":-0.6,"olr":0.5,"nino34_anom":-0.47},{"year":2013,"month":1,"soi":-0.1,"olr":-0.3,"nino34_anom":-0.48},{"year":2013,"month":2,"soi":-0.2,"olr":0.1,"nino34_anom":-0.48},{"year":2013,"month":3,"soi":1.5,"olr":-0.2,"nino34_anom":-0.22},{"year":2013,"month":4,"soi":0.2,"olr":0.6,"nino34_anom":0.11},{"year":2013,"month":5,"soi":0.8,"olr":0.6,"nino34_anom":-0.3},{"year":2013,"month":6,"soi":1.2,"olr":0.4,"nino34_anom":-0.34},{"year":2013,"month":7,"soi":0.8,"olr":0.6,"nino34_anom":-0.26},{"year":2013,"month":8,"soi":0.2,"olr":0.8,"nino34_anom":-0.47},{"year":2013,"month":9,"soi":0.3,"olr":0.3,"nino34_anom":0.05},{"year":2013,"month":10,"soi":-0.1,"olr":0.1,"nino34_anom":-0.15},{"year":2013,"month":11,"soi":0.7,"olr":0.5,"nino34_anom":-0.09},{"year":2013,"month":12,"soi":0.1,"olr":0.7,"nino34_anom":-0.18},{"year":2014,"month":1,"soi":1.4,"olr":0.2,"nino34_anom":-0.49},{"year":2014,"month":2,"soi":0.1,"olr":0.2,"nino34_anom":-0.85},{"year":2014,"month":3,"soi":-0.9,"olr":-1.1,"nino34_anom":-0.34},{"year":2014,"month":4,"soi":0.8,"olr":-1.0,"nino34_anom":0.18},{"year":2014,"month":5,"soi":0.5,"olr":-0.1,"nino34_anom":0.45},{"year":2014,"month":6,"soi":0.2,"olr":-0.7,"nino34_anom":0.47},{"year":2014,"month":7,"soi":-0.2,"olr":-0.2,"nino34_anom":-0.03},{"year":2014,"month":8,"soi":-0.7,"olr":0.3,"nino34_anom":-0.01},{"year":2014,"month":9,"soi":-0.7,"olr":0.0,"nino34_anom":0.31},{"year":2014,"month":10,"soi":-0.6,"olr":-0.2,"nino34_anom":0.43},{"year":2014,"month":11,"soi":-0.9,"olr":0.2,"nino34_anom":0.75},{"year":2014,"month":12,"soi":-0.6,"olr":0.0,"nino34_anom":0.63},{"year":2015,"month":1,"soi":-0.8,"olr":0.1,"nino34_anom":0.51},{"year":2015,"month":2,"soi":0.2,"olr":-0.1,"nino34_anom":0.75},{"year":2015,"month":3,"soi":-0.7,"olr":-1.9,"nino34_anom":0.44},{"year":2015,"month":4,"soi":-0.0,"olr":-1.0,"nino34_anom":0.82},{"year":2015,"month":5,"soi":-0.7,"olr":-0.9,"nino34_anom":0.83},{"year":2015,"month":6,"soi":-0.6,"olr":-1.4,"nino34_anom":1.02},{"year":2015,"month":7,"soi":-1.1,"olr":-0.4,"nino34_anom":1.26},{"year":2015,"month":8,"soi":-1.4,"olr":-1.5,"nino34_anom":1.65},{"year":2015,"month":9,"soi":-1.6,"olr":-1.7,"nino34_anom":1.79},{"year":2015,"month":10,"soi":-1.7,"olr":-1.5,"nino34_anom":2.21},{"year":2015,"month":11,"soi":-0.5,"olr":-1.5,"nino34_anom":2.72},{"year":2015,"month":12,"soi":-0.6,"olr":-2.7,"nino34_anom":2.39},{"year":2016,"month":1,"soi":-2.2,"olr":-2.0,"nino34_anom":2.47},{"year":2016,"month":2,"soi":-2.0,"olr":-2.4,"nino34_anom":2.23},{"year":2016,"month":3,"soi":-0.1,"olr":-1.6,"nino34_anom":1.61},{"year":2016,"month":4,"soi":-1.2,"olr":-0.9,"nino34_anom":0.98},{"year":2016,"month":5,"soi":0.4,"olr":-0.2,"nino34_anom":0.27},{"year":2016,"month":6,"soi":0.6,"olr":0.1,"nino34_anom":0.02},{"year":2016,"month":7,"soi":0.4,"olr":0.4,"nino34_anom":-0.42},{"year":2016,"month":8,"soi":0.7,"olr":0.7,"nino34_anom":-0.49},{"year":2016,"month":9,"soi":1.2,"olr":0.7,"nino34_anom":-0.43},{"year":2016,"month":10,"soi":-0.3,"olr":0.9,"nino34_anom":-0.7},{"year":2016,"month":11,"soi":-0.1,"olr":1.2,"nino34_anom":-0.64},{"year":2016,"month":12,"soi":0.3,"olr":1.2,"nino34_anom":-0.33},{"year":2017,"month":1,"soi":0.2,"olr":0.9,"nino34_anom":-0.26},{"year":2017,"month":2,"soi":-0.1,"olr":1.4,"nino34_anom":0.1},{"year":2017,"month":3,"soi":0.9,"olr":1.1,"nino34_anom":0.21},{"year":2017,"month":4,"soi":-0.2,"olr":0.4,"nino34_anom":0.36},{"year":2017,"month":5,"soi":0.3,"olr":0.1,"nino34_anom":0.42},{"year":2017,"month":6,"soi":-0.4,"olr":0.6,"nino34_anom":0.39},{"year":2017,"month":7,"soi":0.8,"olr":-0.6,"nino34_anom":0.28},{"year":2017,"month":8,"soi":0.5,"olr":0.2,"nino34_anom":-0.06},{"year":2017,"month":9,"soi":0.6,"olr":0.6,"nino34_anom":-0.32},{"year":2017,"month":10,"soi":0.9,"olr":0.6,"nino34_anom":-0.37},{"year":2017,"month":11,"soi":0.9,"olr":0.9,"nino34_anom":-0.91},{"year":2017,"month":12,"soi":-0.1,"olr":0.7,"nino34_anom":-0.93},{"year":2018,"month":1,"soi":1.1,"olr":1.7,"nino34_anom":-0.7},{"year":2018,"month":2,"soi":-0.5,"olr":0.0,"nino34_anom":-0.67},{"year":2018,"month":3,"soi":1.5,"olr":0.5,"nino34_anom":-0.73},{"year":2018,"month":4,"soi":0.5,"olr":1.2,"nino34_anom":-0.49},{"year":2018,"month":5,"soi":0.4,"olr":1.0,"nino34_anom":-0.11},{"year":2018,"month":6,"soi":-0.1,"olr":1.0,"nino34_anom":0.15},{"year":2018,"month":7,"soi":0.2,"olr":0.2,"nino34_anom":0.22},{"year":2018,"month":8,"soi":-0.3,"olr":0.3,"nino34_anom":0.28},{"year":2018,"month":9,"soi":-0.9,"olr":0.2,"nino34_anom":0.33},{"year":2018,"month":10,"soi":0.4,"olr":0.3,"nino34_anom":0.86},{"year":2018,"month":11,"soi":-0.1,"olr":-0.5,"nino34_anom":0.86},{"year":2018,"month":12,"soi":1.0,"olr":-0.3,"nino34_anom":0.9},{"year":2019,"month":1,"soi":-0.0,"olr":-0.7,"nino34_anom":0.67},{"year":2019,"month":2,"soi":-1.4,"olr":-1.8,"nino34_anom":0.71},{"year":2019,"month":3,"soi":-0.3,"olr":-1.2,"nino34_anom":0.97},{"year":2019,"month":4,"soi":0.1,"olr":-0.8,"nino34_anom":0.72},{"year":2019,"month":5,"soi":-0.4,"olr":-0.7,"nino34_anom":0.75},{"year":2019,"month":6,"soi":-0.5,"olr":-0.3,"nino34_anom":0.6},{"year":2019,"month":7,"soi":-0.4,"olr":0.1,"nino34_anom":0.42},{"year":2019,"month":8,"soi":-0.1,"olr":0.0,"nino34_anom":0.15},{"year":2019,"month":9,"soi":-1.2,"olr":0.5,"nino34_anom":-0.01},{"year":2019,"month":10,"soi":-0.4,"olr":0.4,"nino34_anom":0.52},{"year":2019,"month":11,"soi":-0.8,"olr":-0.1,"nino34_anom":0.46},{"year":2019,"month":12,"soi":-0.6,"olr":-0.2,"nino34_anom":0.44},{"year":2020,"month":1,"soi":0.2,"olr":-0.7,"nino34_anom":0.52},{"year":2020,"month":2,"soi":-0.1,"olr":-1.3,"nino34_anom":0.35},{"year":2020,"month":3,"soi":-0.1,"olr":0.1,"nino34_anom":0.46},{"year":2020,"month":4,"soi":0.2,"olr":0.7,"nino34_anom":0.41},{"year":2020,"month":5,"soi":0.4,"olr":0.7,"nino34_anom":-0.21},{"year":2020,"month":6,"soi":-0.4,"olr":1.1,"nino34_anom":-0.27},{"year":2020,"month":7,"soi":0.4,"olr":0.8,"nino34_anom":-0.14},{"year":2020,"month":8,"soi":1.1,"olr":0.8,"nino34_anom":-0.52},{"year":2020,"month":9,"soi":0.9,"olr":0.8,"nino34_anom":-0.64},{"year":2020,"month":10,"soi":0.5,"olr":1.1,"nino34_anom":-1.13},{"year":2020,"month":11,"soi":0.7,"olr":1.2,"nino34_anom":-1.23},{"year":2020,"month":12,"soi":1.8,"olr":1.8,"nino34_anom":-0.99},{"year":2021,"month":1,"soi":1.9,"olr":2.2,"nino34_anom":-0.9},{"year":2021,"month":2,"soi":1.5,"olr":1.1,"nino34_anom":-0.87},{"year":2021,"month":3,"soi":0.4,"olr":1.5,"nino34_anom":-0.55},{"year":2021,"month":4,"soi":0.3,"olr":0.1,"nino34_anom":-0.57},{"year":2021,"month":5,"soi":0.5,"olr":0.2,"nino34_anom":-0.32},{"year":2021,"month":6,"soi":0.4,"olr":0.8,"nino34_anom":-0.04},{"year":2021,"month":7,"soi":1.4,"olr":0.3,"nino34_anom":-0.19},{"year":2021,"month":8,"soi":0.6,"olr":1.0,"nino34_anom":-0.28},{"year":2021,"month":9,"soi":0.8,"olr":0.7,"nino34_anom":-0.27},{"year":2021,"month":10,"soi":0.7,"olr":1.2,"nino34_anom":-0.77},{"year":2021,"month":11,"soi":1.0,"olr":1.4,"nino34_anom":-0.85},{"year":2021,"month":12,"soi":1.5,"olr":1.1,"nino34_anom":-1.05},{"year":2022,"month":1,"soi":0.5,"olr":1.1,"nino34_anom":-0.83},{"year":2022,"month":2,"soi":1.1,"olr":1.6,"nino34_anom":-0.71},{"year":2022,"month":3,"soi":1.8,"olr":1.8,"nino34_anom":-0.89},{"year":2022,"month":4,"soi":1.7,"olr":1.6,"nino34_anom":-0.95},{"year":2022,"month":5,"soi":1.4,"olr":1.5,"nino34_anom":-1.05},{"year":2022,"month":6,"soi":1.7,"olr":1.0,"nino34_anom":-0.68},{"year":2022,"month":7,"soi":0.8,"olr":0.8,"nino34_anom":-0.62},{"year":2022,"month":8,"soi":1.0,"olr":1.2,"nino34_anom":-0.98},{"year":2022,"month":9,"soi":1.6,"olr":1.2,"nino34_anom":-0.93},{"year":2022,"month":10,"soi":1.7,"olr":1.2,"nino34_anom":-0.85},{"year":2022,"month":11,"soi":0.3,"olr":1.3,"nino34_anom":-0.93},{"year":2022,"month":12,"soi":2.1,"olr":1.7,"nino34_anom":-0.84},{"year":2023,"month":1,"soi":1.4,"olr":1.8,"nino34_anom":-0.69},{"year":2023,"month":2,"soi":1.4,"olr":1.4,"nino34_anom":-0.44},{"year":2023,"month":3,"soi":0.2,"olr":1.4,"nino34_anom":-0.01},{"year":2023,"month":4,"soi":0.2,"olr":0.6,"nino34_anom":0.19},{"year":2023,"month":5,"soi":-1.0,"olr":-0.2,"nino34_anom":0.47},{"year":2023,"month":6,"soi":0.3,"olr":-0.3,"nino34_anom":0.88},{"year":2023,"month":7,"soi":-0.3,"olr":-0.7,"nino34_anom":1.07},{"year":2023,"month":8,"soi":-0.8,"olr":-0.3,"nino34_anom":1.3},{"year":2023,"month":9,"soi":-1.3,"olr":-0.8,"nino34_anom":1.53},{"year":2023,"month":10,"soi":-0.5,"olr":-0.6,"nino34_anom":1.59},{"year":2023,"month":11,"soi":-0.8,"olr":-1.2,"nino34_anom":1.9},{"year":2023,"month":12,"soi":-0.2,"olr":-1.3,"nino34_anom":1.99},{"year":2024,"month":1,"soi":0.5,"olr":-0.0,"nino34_anom":1.78},{"year":2024,"month":2,"soi":-1.4,"olr":-1.1,"nino34_anom":1.53},{"year":2024,"month":3,"soi":0.4,"olr":0.3,"nino34_anom":1.24},{"year":2024,"month":4,"soi":-0.2,"olr":0.3,"nino34_anom":0.81},{"year":2024,"month":5,"soi":0.5,"olr":0.7,"nino34_anom":0.31},{"year":2024,"month":6,"soi":0.0,"olr":0.6,"nino34_anom":0.24},{"year":2024,"month":7,"soi":-0.7,"olr":-0.2,"nino34_anom":0.21},{"year":2024,"month":8,"soi":0.9,"olr":0.5,"nino34_anom":-0.07},{"year":2024,"month":9,"soi":-0.1,"olr":0.5,"nino34_anom":-0.15},{"year":2024,"month":10,"soi":0.5,"olr":0.8,"nino34_anom":-0.28},{"year":2024,"month":11,"soi":0.5,"olr":1.1,"nino34_anom":-0.14},{"year":2024,"month":12,"soi":1.2,"olr":1.1,"nino34_anom":-0.62},{"year":2025,"month":1,"soi":0.2,"olr":1.7,"nino34_anom":-0.71},{"year":2025,"month":2,"soi":0.5,"olr":2.0,"nino34_anom":-0.35},{"year":2025,"month":3,"soi":1.7,"olr":1.7,"nino34_anom":0.1},{"year":2025,"month":4,"soi":0.5,"olr":0.6,"nino34_anom":-0.16},{"year":2025,"month":5,"soi":0.4,"olr":0.5,"nino34_anom":-0.04},{"year":2025,"month":6,"soi":0.3,"olr":0.5,"nino34_anom":0.04},{"year":2025,"month":7,"soi":0.6,"olr":0.1,"nino34_anom":-0.06},{"year":2025,"month":8,"soi":0.4,"olr":0.8,"nino34_anom":-0.33},{"year":2025,"month":9,"soi":0.0,"olr":0.8,"nino34_anom":-0.44},{"year":2025,"month":10,"soi":1.1,"olr":0.8,"nino34_anom":-0.48},{"year":2025,"month":11,"soi":1.1,"olr":0.5,"nino34_anom":-0.68},{"year":2025,"month":12,"soi":-0.0,"olr":1.1,"nino34_anom":-0.61},{"year":2026,"month":1,"nino34_anom":-0.54},{"year":2026,"month":2,"nino34_anom":-0.2},{"year":2026,"month":3,"nino34_anom":0.03},{"year":2026,"month":4,"nino34_anom":0.47},{"year":2026,"month":5,"nino34_anom":0.94},{"year":2026,"month":6,"nino34_anom":1.55},{"year":2026,"month":7,"nino34_anom":2.03}],"projection":{"method":"linear trend + AR(1) residual, statistical extrapolation of RONI history (not a physical/multi-model forecast)","trend_per_decade":-0.0222,"ar1_phi":0.967,"resid_std":0.792,"horizon_seasons":9,"projections":[{"seas":"JJA","year":2026,"proj_anom":0.939,"lo90":-0.363,"hi90":2.241},{"seas":"JAS","year":2026,"proj_anom":0.9,"lo90":-0.912,"hi90":2.711},{"seas":"ASO","year":2026,"proj_anom":0.862,"lo90":-1.321,"hi90":3.044},{"seas":"SON","year":2026,"proj_anom":0.825,"lo90":-1.655,"hi90":3.304},{"seas":"OND","year":2026,"proj_anom":0.789,"lo90":-1.939,"hi90":3.517},{"seas":"NDJ","year":2026,"proj_anom":0.754,"lo90":-2.187,"hi90":3.696},{"seas":"DJF","year":2027,"proj_anom":0.721,"lo90":-2.407,"hi90":3.849},{"seas":"JFM","year":2027,"proj_anom":0.689,"lo90":-2.604,"hi90":3.981},{"seas":"FMA","year":2027,"proj_anom":0.657,"lo90":-2.782,"hi90":4.097}]},"sources":{"roni":"https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt","soi":"https://www.cpc.ncep.noaa.gov/data/indices/soi","olr":"https://www.cpc.ncep.noaa.gov/data/indices/olr","sst":"https://www.cpc.ncep.noaa.gov/data/indices/sstoi.indices"}}</script>
+<script>
+(function () {
+  const DATA = JSON.parse(document.getElementById('roni-data').textContent);
+  const { records, episodes, stats } = DATA;
+
+  const SEASON_MONTH_MID = { DJF:1, JFM:2, FMA:3, MAM:4, AMJ:5, MJJ:6, JJA:7, JAS:8, ASO:9, SON:10, OND:11, NDJ:12 };
+  function seasonToT(seas, year) {
+    return year + (SEASON_MONTH_MID[seas] - 0.5) / 12;
+  }
+  records.forEach(r => { r.t = seasonToT(r.seas, r.year); });
+  episodes.forEach(e => {
+    e.tStart = seasonToT(e.start_seas, e.start_year);
+    e.tEnd = seasonToT(e.end_seas, e.end_year);
+  });
+
+  function fmt(n, d) { return (n >= 0 ? '+' : '') + n.toFixed(d === undefined ? 2 : d); }
+  function seasLabel(seas, year) { return seas + ' ' + year; }
+
+  // ---- status band ----
+  const cur = stats.current;
+  const isNino = cur.status.indexOf('El Nino') !== -1;
+  const isNina = cur.status.indexOf('La Nina') !== -1;
+  document.getElementById('statusDot').style.background = isNino ? 'var(--nino)' : isNina ? 'var(--nina)' : 'var(--neutral)';
+  document.getElementById('statusValue').textContent = fmt(cur.anom) + ' °C';
+  document.getElementById('statusLabel').textContent = cur.status.replace('Nino', 'Niño').replace('Nina', 'Niña') + ' — latest reading ' + seasLabel(cur.seas, cur.year);
+  document.getElementById('statusMeta').textContent = 'Record: ' + seasLabel(stats.record_start.seas, stats.record_start.year) + ' → ' + seasLabel(stats.record_end.seas, stats.record_end.year);
+
+  // ---- tiles ----
+  const sN = stats.strongest_nino, sA = stats.strongest_nina;
+  const tiles = [
+    { k: 'Record mean', v: fmt(stats.mean) + ' °C', d: 'σ = ' + stats.stdev.toFixed(2) + ' over ' + stats.n_records + ' seasons' },
+    { k: 'Strongest El Niño', v: fmt(sN.peak_anom), d: seasLabel(sN.peak_seas, sN.peak_year) + ' · episode ' + sN.start_year + '–' + sN.end_year, cls: 'nino' },
+    { k: 'Strongest La Niña', v: fmt(sA.peak_anom), d: seasLabel(sA.peak_seas, sA.peak_year) + ' · episode ' + sA.start_year + '–' + sA.end_year, cls: 'nina' },
+    { k: 'Episodes on record', v: stats.n_nino_episodes + ' / ' + stats.n_nina_episodes, d: 'El Niño / La Niña · avg length ' + stats.avg_nino_length.toFixed(1) + ' / ' + stats.avg_nina_length.toFixed(1) + ' seasons' },
+  ];
+  const tilesEl = document.getElementById('tiles');
+  tiles.forEach(t => {
+    const div = document.createElement('div');
+    div.className = 'tile';
+    div.innerHTML = '<div class="k">' + t.k + '</div><div class="v ' + (t.cls || '') + '">' + t.v + '</div><div class="d">' + t.d + '</div>';
+    tilesEl.appendChild(div);
+  });
+
+  // ---- episode table ----
+  document.getElementById('episodeSub').textContent = episodes.length + ' episodes detected · ' + stats.n_nino_episodes + ' El Niño, ' + stats.n_nina_episodes + ' La Niña';
+  const body = document.getElementById('episodeBody');
+  episodes.slice().reverse().forEach(e => {
+    const tr = document.createElement('tr');
+    const cls = e.type === 'El Nino' ? 'nino' : 'nina';
+    const label = e.type === 'El Nino' ? 'El Niño' : 'La Niña';
+    tr.innerHTML =
+      '<td><span class="pill ' + cls + '">' + label + '</span></td>' +
+      '<td>' + seasLabel(e.start_seas, e.start_year) + '</td>' +
+      '<td>' + seasLabel(e.end_seas, e.end_year) + '</td>' +
+      '<td>' + e.length_seasons + ' seasons</td>' +
+      '<td>' + fmt(e.peak_anom) + '</td>' +
+      '<td>' + seasLabel(e.peak_seas, e.peak_year) + '</td>';
+    body.appendChild(tr);
+  });
+
+  // ---- chart ----
+  const svg = document.getElementById('chart');
+  const tooltip = document.getElementById('tooltip');
+  const holder = document.querySelector('.chart-holder');
+
+  const tMin = records[0].t, tMax = records[records.length - 1].t;
+  const yMax = 2.8, yMin = -2.2;
+  const marginL = 44, marginR = 12, marginT = 10, marginB = 26;
+  const pxPerYear = 16;
+  const plotW = Math.max(600, Math.round((tMax - tMin) * pxPerYear));
+  const plotH = 300;
+  const W = plotW + marginL + marginR;
+  const H = plotH + marginT + marginB;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.setAttribute('width', W);
+  svg.setAttribute('height', H);
+
+  function x(t) { return marginL + (t - tMin) / (tMax - tMin) * plotW; }
+  function y(v) { return marginT + (yMax - v) / (yMax - yMin) * plotH; }
+
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs) {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  // gridlines + y ticks
+  const gGrid = el('g', {});
+  [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5].forEach(v => {
+    const yy = y(v);
+    gGrid.appendChild(el('line', { x1: marginL, x2: marginL + plotW, y1: yy, y2: yy, stroke: v === 0 ? 'var(--axis)' : 'var(--grid)', 'stroke-width': v === 0 ? 1.2 : 1 }));
+    const t = el('text', { x: marginL - 8, y: yy + 3, 'text-anchor': 'end', 'font-family': 'var(--mono)', 'font-size': 10, fill: 'var(--ink-mute)' });
+    t.textContent = (v > 0 ? '+' : '') + v.toFixed(1);
+    gGrid.appendChild(t);
+  });
+  svg.appendChild(gGrid);
+
+  // year ticks (every 5 years)
+  const gX = el('g', {});
+  const yStart = Math.ceil(tMin / 5) * 5;
+  for (let yr = yStart; yr <= tMax; yr += 5) {
+    const xx = x(yr);
+    gX.appendChild(el('line', { x1: xx, x2: xx, y1: marginT, y2: marginT + plotH, stroke: 'var(--grid)', 'stroke-width': 1 }));
+    const t = el('text', { x: xx, y: marginT + plotH + 16, 'text-anchor': 'middle', 'font-family': 'var(--mono)', 'font-size': 10, fill: 'var(--ink-mute)' });
+    t.textContent = yr;
+    gX.appendChild(t);
+  }
+  svg.appendChild(gX);
+
+  // episode bands
+  const gBands = el('g', {});
+  episodes.forEach(e => {
+    const x1 = x(e.tStart), x2 = x(e.tEnd);
+    gBands.appendChild(el('rect', {
+      x: x1, y: marginT, width: Math.max(1, x2 - x1), height: plotH,
+      fill: e.type === 'El Nino' ? 'var(--nino-fill)' : 'var(--nina-fill)',
+    }));
+  });
+  svg.appendChild(gBands);
+
+  // zero baseline
+  svg.appendChild(el('line', { x1: marginL, x2: marginL + plotW, y1: y(0), y2: y(0), stroke: 'var(--axis)', 'stroke-width': 1.4 }));
+
+  // area + line, split into warm/cool fills via clip-free dual path (simpler: draw two clipped areas using zero baseline)
+  function pathFor(vFilter) {
+    let d = '';
+    let open = false;
+    records.forEach((r, i) => {
+      const inSeg = vFilter(r.anom);
+      if (inSeg) {
+        const px = x(r.t), py = y(r.anom);
+        d += (open ? 'L' : 'M') + px.toFixed(1) + ',' + py.toFixed(1) + ' ';
+        open = true;
+      } else {
+        open = false;
+      }
+    });
+    return d;
+  }
+
+  // build one continuous line for the whole series
+  let linePath = '';
+  records.forEach((r, i) => {
+    const px = x(r.t), py = y(r.anom);
+    linePath += (i === 0 ? 'M' : 'L') + px.toFixed(1) + ',' + py.toFixed(1) + ' ';
+  });
+
+  // area fill relative to zero, colored per-point isn't native to SVG paths,
+  // so build a warm area (clipped above zero) and cool area (clipped below zero)
+  function areaAbove() {
+    let d = 'M' + x(records[0].t).toFixed(1) + ',' + y(0).toFixed(1) + ' ';
+    records.forEach(r => { d += 'L' + x(r.t).toFixed(1) + ',' + y(Math.max(0, r.anom)).toFixed(1) + ' '; });
+    d += 'L' + x(records[records.length - 1].t).toFixed(1) + ',' + y(0).toFixed(1) + ' Z';
+    return d;
+  }
+  function areaBelow() {
+    let d = 'M' + x(records[0].t).toFixed(1) + ',' + y(0).toFixed(1) + ' ';
+    records.forEach(r => { d += 'L' + x(r.t).toFixed(1) + ',' + y(Math.min(0, r.anom)).toFixed(1) + ' '; });
+    d += 'L' + x(records[records.length - 1].t).toFixed(1) + ',' + y(0).toFixed(1) + ' Z';
+    return d;
+  }
+
+  svg.appendChild(el('path', { d: areaAbove(), fill: 'var(--nino-fill)', stroke: 'none' }));
+  svg.appendChild(el('path', { d: areaBelow(), fill: 'var(--nina-fill)', stroke: 'none' }));
+  svg.appendChild(el('path', { d: linePath.trim(), fill: 'none', stroke: 'var(--ink-2)', 'stroke-width': 1.6, 'stroke-linejoin': 'round' }));
+
+  // endpoint marker
+  const last = records[records.length - 1];
+  const endColor = last.anom >= 0 ? 'var(--nino)' : 'var(--nina)';
+  svg.appendChild(el('circle', { cx: x(last.t), cy: y(last.anom), r: 4, fill: endColor, stroke: 'var(--surface)', 'stroke-width': 1.5 }));
+
+  // hover layer
+  const hoverLine = el('line', { x1: 0, x2: 0, y1: marginT, y2: marginT + plotH, stroke: 'var(--ink-mute)', 'stroke-width': 1, 'stroke-dasharray': '2,3', opacity: 0 });
+  const hoverDot = el('circle', { r: 4.5, fill: 'var(--ink)', stroke: 'var(--surface)', 'stroke-width': 1.5, opacity: 0 });
+  svg.appendChild(hoverLine);
+  svg.appendChild(hoverDot);
+
+  const hitRect = el('rect', { x: marginL, y: marginT, width: plotW, height: plotH, fill: 'transparent' });
+  svg.appendChild(hitRect);
+
+  hitRect.addEventListener('mousemove', function (ev) {
+    const rect = svg.getBoundingClientRect();
+    const scale = W / rect.width;
+    const mx = (ev.clientX - rect.left) * scale;
+    const t = tMin + (mx - marginL) / plotW * (tMax - tMin);
+    let idx = 0, best = Infinity;
+    for (let i = 0; i < records.length; i++) {
+      const d = Math.abs(records[i].t - t);
+      if (d < best) { best = d; idx = i; }
+    }
+    const r = records[idx];
+    const px = x(r.t), py = y(r.anom);
+    hoverLine.setAttribute('x1', px); hoverLine.setAttribute('x2', px); hoverLine.setAttribute('opacity', 1);
+    hoverDot.setAttribute('cx', px); hoverDot.setAttribute('cy', py); hoverDot.setAttribute('opacity', 1);
+    hoverDot.setAttribute('fill', r.anom >= 0 ? 'var(--nino)' : 'var(--nina)');
+
+    const holderRect = holder.getBoundingClientRect();
+    const scrollEl = document.querySelector('.chart-scroll');
+    const left = (px / scale) - scrollEl.scrollLeft + (svg.getBoundingClientRect().left - holderRect.left);
+    tooltip.style.left = left + 'px';
+    tooltip.style.top = (py / scale) + 'px';
+    tooltip.style.opacity = 1;
+    tooltip.innerHTML = seasLabel(r.seas, r.year) + '<br>' + fmt(r.anom) + ' °C';
+  });
+  hitRect.addEventListener('mouseleave', function () {
+    hoverLine.setAttribute('opacity', 0);
+    hoverDot.setAttribute('opacity', 0);
+    tooltip.style.opacity = 0;
+  });
+})();
+</script>
+
+<script>
+(function () {
+  const COMPANION = JSON.parse(document.getElementById('companion-data').textContent);
+  const { monthly, projection, sources } = COMPANION;
+
+  function fmt(n, d) { return (n >= 0 ? '+' : '') + n.toFixed(d === undefined ? 2 : d); }
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs) {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  const SEASON_MONTH_MID = { DJF:1, JFM:2, FMA:3, MAM:4, AMJ:5, MJJ:6, JJA:7, JAS:8, ASO:9, SON:10, OND:11, NDJ:12 };
+  function seasLabel(seas, year) { return seas + ' ' + year; }
+
+  // ================= Projection chart =================
+  (function () {
+    const svg = document.getElementById('projChart');
+    const tooltip = document.getElementById('projTooltip');
+    const holder = svg.closest('.chart-holder');
+
+    // last 24 months of history (from RONI) + projected seasons
+    const roniData = JSON.parse(document.getElementById('roni-data').textContent);
+    const hist = roniData.records.slice(-24).map(r => ({
+      t: r.year + (SEASON_MONTH_MID[r.seas] - 0.5) / 12,
+      anom: r.anom, seas: r.seas, year: r.year, kind: 'hist',
+    }));
+    const proj = projection.projections.map(p => ({
+      t: p.year + (SEASON_MONTH_MID[p.seas] - 0.5) / 12,
+      anom: p.proj_anom, lo: p.lo90, hi: p.hi90, seas: p.seas, year: p.year, kind: 'proj',
+    }));
+
+    document.getElementById('projSub').textContent =
+      'Statistical extrapolation of RONI’s own history (linear trend + AR(1) residual) — not an official CPC/IRI multi-model forecast. Shaded band = 90% interval.';
+    document.getElementById('projNote').innerHTML =
+      '<strong>Why not the official NMME/IRI plume:</strong> the IRI Data Library (the usual source for the multi-model Niño3.4/RONI forecast plume) now requires a login for every endpoint and the service is being sunset by ~Oct 2026, so no plain-text forecast file is currently reachable. This panel instead fits RONI’s own trend + AR(1) residual and projects forward — treat it as a rough statistical baseline, not a physical forecast. Trend: ' +
+      fmt(projection.trend_per_decade, 3) + ' °C/decade, AR(1) ϕ = ' + projection.ar1_phi + '.';
+
+    const allT = hist.concat(proj).map(r => r.t);
+    const tMin = Math.min.apply(null, allT), tMax = Math.max.apply(null, allT);
+    const allV = hist.map(r => r.anom).concat(proj.flatMap(r => [r.lo, r.hi]));
+    const yMax = Math.max(2.5, Math.ceil(Math.max.apply(null, allV) * 10) / 10 + 0.3);
+    const yMin = Math.min(-2, Math.floor(Math.min.apply(null, allV) * 10) / 10 - 0.3);
+
+    const marginL = 44, marginR = 12, marginT = 10, marginB = 26;
+    const plotW = 640, plotH = 260;
+    const W = plotW + marginL + marginR, H = plotH + marginT + marginB;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('width', W); svg.setAttribute('height', H);
+
+    function x(t) { return marginL + (t - tMin) / (tMax - tMin) * plotW; }
+    function y(v) { return marginT + (yMax - v) / (yMax - yMin) * plotH; }
+
+    const gGrid = el('g', {});
+    const step = 0.5;
+    for (let v = Math.ceil(yMin / step) * step; v <= yMax; v += step) {
+      const yy = y(v);
+      gGrid.appendChild(el('line', { x1: marginL, x2: marginL + plotW, y1: yy, y2: yy, stroke: Math.abs(v) < 1e-9 ? 'var(--axis)' : 'var(--grid)', 'stroke-width': Math.abs(v) < 1e-9 ? 1.2 : 1 }));
+      const t = el('text', { x: marginL - 8, y: yy + 3, 'text-anchor': 'end', 'font-family': 'var(--mono)', 'font-size': 10, fill: 'var(--ink-mute)' });
+      t.textContent = (v > 0 ? '+' : '') + v.toFixed(1);
+      gGrid.appendChild(t);
+    }
+    svg.appendChild(gGrid);
+
+    // x ticks: label each point's season/year, sparse
+    const gX = el('g', {});
+    const allPts = hist.concat(proj);
+    allPts.forEach((r, i) => {
+      if (i % 3 !== 0 && r.kind === 'hist') return;
+      const xx = x(r.t);
+      const t = el('text', { x: xx, y: marginT + plotH + 16, 'text-anchor': 'middle', 'font-family': 'var(--mono)', 'font-size': 9, fill: 'var(--ink-mute)' });
+      t.textContent = r.seas + "'" + String(r.year).slice(2);
+      gX.appendChild(t);
+    });
+    svg.appendChild(gX);
+
+    // divider between history and projection
+    const divT = proj[0].t - (proj[0].t - hist[hist.length - 1].t) / 2;
+    svg.appendChild(el('line', { x1: x(divT), x2: x(divT), y1: marginT, y2: marginT + plotH, stroke: 'var(--axis)', 'stroke-width': 1, 'stroke-dasharray': '3,3' }));
+    const divLabel = el('text', { x: x(divT), y: marginT - 2, 'text-anchor': 'middle', 'font-family': 'var(--mono)', 'font-size': 9, fill: 'var(--ink-mute)' });
+    divLabel.textContent = 'projection →';
+    svg.appendChild(divLabel);
+
+    // confidence band
+    let bandD = 'M' + x(proj[0].t).toFixed(1) + ',' + y(proj[0].hi).toFixed(1) + ' ';
+    proj.forEach(p => { bandD += 'L' + x(p.t).toFixed(1) + ',' + y(p.hi).toFixed(1) + ' '; });
+    for (let i = proj.length - 1; i >= 0; i--) { bandD += 'L' + x(proj[i].t).toFixed(1) + ',' + y(proj[i].lo).toFixed(1) + ' '; }
+    bandD += 'Z';
+    svg.appendChild(el('path', { d: bandD, fill: 'var(--proj-band)', stroke: 'none' }));
+
+    // zero line
+    svg.appendChild(el('line', { x1: marginL, x2: marginL + plotW, y1: y(0), y2: y(0), stroke: 'var(--axis)', 'stroke-width': 1.4 }));
+
+    // history line (solid)
+    let histD = '';
+    hist.forEach((r, i) => { histD += (i === 0 ? 'M' : 'L') + x(r.t).toFixed(1) + ',' + y(r.anom).toFixed(1) + ' '; });
+    svg.appendChild(el('path', { d: histD.trim(), fill: 'none', stroke: 'var(--ink-2)', 'stroke-width': 1.8, 'stroke-linejoin': 'round' }));
+
+    // projection line (dashed), connecting from last history point
+    let projD = 'M' + x(hist[hist.length - 1].t).toFixed(1) + ',' + y(hist[hist.length - 1].anom).toFixed(1) + ' ';
+    proj.forEach(p => { projD += 'L' + x(p.t).toFixed(1) + ',' + y(p.anom).toFixed(1) + ' '; });
+    svg.appendChild(el('path', { d: projD.trim(), fill: 'none', stroke: 'var(--nino)', 'stroke-width': 1.8, 'stroke-dasharray': '5,4', 'stroke-linejoin': 'round' }));
+
+    proj.forEach(p => {
+      svg.appendChild(el('circle', { cx: x(p.t), cy: y(p.anom), r: 3, fill: 'var(--nino)', stroke: 'var(--surface)', 'stroke-width': 1 }));
+    });
+
+    const hoverLine = el('line', { x1: 0, x2: 0, y1: marginT, y2: marginT + plotH, stroke: 'var(--ink-mute)', 'stroke-width': 1, 'stroke-dasharray': '2,3', opacity: 0 });
+    const hoverDot = el('circle', { r: 4.5, fill: 'var(--ink)', stroke: 'var(--surface)', 'stroke-width': 1.5, opacity: 0 });
+    svg.appendChild(hoverLine); svg.appendChild(hoverDot);
+    const hitRect = el('rect', { x: marginL, y: marginT, width: plotW, height: plotH, fill: 'transparent' });
+    svg.appendChild(hitRect);
+
+    hitRect.addEventListener('mousemove', function (ev) {
+      const rect = svg.getBoundingClientRect();
+      const scale = W / rect.width;
+      const mx = (ev.clientX - rect.left) * scale;
+      const t = tMin + (mx - marginL) / plotW * (tMax - tMin);
+      let idx = 0, best = Infinity;
+      for (let i = 0; i < allPts.length; i++) { const d = Math.abs(allPts[i].t - t); if (d < best) { best = d; idx = i; } }
+      const r = allPts[idx];
+      const px = x(r.t), py = y(r.anom);
+      hoverLine.setAttribute('x1', px); hoverLine.setAttribute('x2', px); hoverLine.setAttribute('opacity', 1);
+      hoverDot.setAttribute('cx', px); hoverDot.setAttribute('cy', py); hoverDot.setAttribute('opacity', 1);
+      const holderRect = holder.getBoundingClientRect();
+      const scrollEl = svg.closest('.chart-scroll');
+      const left = (px / scale) - scrollEl.scrollLeft + (svg.getBoundingClientRect().left - holderRect.left);
+      tooltip.style.left = left + 'px'; tooltip.style.top = (py / scale) + 'px'; tooltip.style.opacity = 1;
+      if (r.kind === 'proj') {
+        tooltip.innerHTML = seasLabel(r.seas, r.year) + ' (proj)<br>' + fmt(r.anom) + ' °C<br>90% CI ' + fmt(r.lo) + ' to ' + fmt(r.hi);
+      } else {
+        tooltip.innerHTML = seasLabel(r.seas, r.year) + '<br>' + fmt(r.anom) + ' °C';
+      }
+    });
+    hitRect.addEventListener('mouseleave', function () {
+      hoverLine.setAttribute('opacity', 0); hoverDot.setAttribute('opacity', 0); tooltip.style.opacity = 0;
+    });
+  })();
+
+  // ================= Companion indices (SST / Radiation / Pressure tabs) =================
+  (function () {
+    const rows = monthly.map(r => ({ ...r, t: r.year + (r.month - 0.5) / 12 }));
+    const olrVals = rows.filter(r => 'olr' in r).map(r => r.olr);
+    const olrMean = olrVals.reduce((a, b) => a + b, 0) / olrVals.length;
+    rows.forEach(r => { if ('olr' in r) r.olrAnom = r.olr - olrMean; });
+
+    const SERIES = {
+      sst: { panel: 'sst', field: 'nino34_anom', color: 'var(--sst)', invert: false, label: 'Niño 3.4 SST anomaly', unit: ' °C', decimals: 2,
+        note: 'Niño 3.4 region sea surface temperature anomaly (°C, relative to 1991–2020 climatology). Positive = warmer than normal, an El Niño-like signal.' },
+      olr: { panel: 'olr', field: 'olrAnom', color: 'var(--olr)', invert: true, label: 'OLR anomaly', unit: ' W/m²', decimals: 1,
+        note: 'Outgoing longwave radiation anomaly, equator/160°E–160°W (W/m², relative to this record\'s own mean). Sign flipped so “up” = El Niño-like: less outgoing radiation there means more high cloud/convection, which shifts east during El Niño.' },
+      soi: { panel: 'soi', field: 'soi', color: 'var(--soi)', invert: true, label: 'SOI', unit: '', decimals: 1,
+        note: 'Southern Oscillation Index — standardized Tahiti-minus-Darwin sea-level pressure difference. Sign flipped so “up” = El Niño-like (sustained negative SOI marks El Niño; positive marks La Niña).' },
+    };
+    Object.keys(SERIES).forEach(key => {
+      const s = SERIES[key];
+      const vals = rows.filter(r => s.field in r).map(r => Math.abs(r[s.field]));
+      s.maxAbs = Math.max.apply(null, vals);
+    });
+
+    const soiLast = rows.filter(r => 'soi' in r).slice(-1)[0];
+    const sstLast = rows.filter(r => 'nino34_anom' in r).slice(-1)[0];
+    document.getElementById('companionNote').innerHTML =
+      '<strong>Coverage note:</strong> SST updates through ' + sstLast.month + '/' + sstLast.year +
+      '; SOI and OLR currently only extend through ' + soiLast.month + '/' + soiLast.year +
+      ' on NOAA CPC (their update cadence lags SST). Sources: <a href="' + sources.soi + '" target="_blank" rel="noopener">SOI</a>, <a href="' + sources.olr + '" target="_blank" rel="noopener">OLR</a>, <a href="' + sources.sst + '" target="_blank" rel="noopener">Niño SST</a>.';
+
+    const tMin = Math.min.apply(null, rows.map(r => r.t)), tMax = Math.max.apply(null, rows.map(r => r.t));
+    const marginL = 44, marginR = 12, marginT = 18, marginB = 26;
+    const pxPerYear = 10;
+    const plotW = Math.max(600, Math.round((tMax - tMin) * pxPerYear));
+    const plotH = 200;
+    const W = plotW + marginL + marginR, H = plotH + marginT + marginB;
+
+    function x(t) { return marginL + (t - tMin) / (tMax - tMin) * plotW; }
+    function yNorm(v, maxAbs) { return marginT + (1 - v / maxAbs) / 2 * plotH; }
+
+    function renderSeries(key) {
+      const s = SERIES[key];
+      const svg = document.getElementById(key + 'Chart');
+      const tooltip = document.getElementById(key + 'Tooltip');
+      const holder = svg.closest('.chart-holder');
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      svg.setAttribute('width', W); svg.setAttribute('height', H);
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+      const gGrid = el('g', {});
+      const zeroY = marginT + plotH / 2;
+      gGrid.appendChild(el('line', { x1: marginL, x2: marginL + plotW, y1: zeroY, y2: zeroY, stroke: 'var(--axis)', 'stroke-width': 1.2 }));
+      [marginT, marginT + plotH].forEach(yy => gGrid.appendChild(el('line', { x1: marginL, x2: marginL + plotW, y1: yy, y2: yy, stroke: 'var(--grid)', 'stroke-width': 1 })));
+      svg.appendChild(gGrid);
+
+      const gX = el('g', {});
+      const yStart = Math.ceil(tMin / 5) * 5;
+      for (let yr = yStart; yr <= tMax; yr += 5) {
+        const xx = x(yr);
+        gX.appendChild(el('line', { x1: xx, x2: xx, y1: marginT, y2: marginT + plotH, stroke: 'var(--grid)', 'stroke-width': 1 }));
+        const t = el('text', { x: xx, y: marginT + plotH + 16, 'text-anchor': 'middle', 'font-family': 'var(--mono)', 'font-size': 10, fill: 'var(--ink-mute)' });
+        t.textContent = yr;
+        gX.appendChild(t);
+      }
+      svg.appendChild(gX);
+
+      let d = '', open = false;
+      rows.forEach(r => {
+        if (!(s.field in r)) { open = false; return; }
+        const v = s.invert ? -r[s.field] : r[s.field];
+        const px = x(r.t), py = yNorm(v, s.maxAbs);
+        d += (open ? 'L' : 'M') + px.toFixed(1) + ',' + py.toFixed(1) + ' ';
+        open = true;
+      });
+      svg.appendChild(el('path', { d: d.trim(), fill: 'none', stroke: s.color, 'stroke-width': 1.6, 'stroke-linejoin': 'round', opacity: 0.95 }));
+
+      const axisNote = el('text', { x: marginL, y: marginT - 6, 'font-family': 'var(--mono)', 'font-size': 9, fill: 'var(--ink-mute)' });
+      axisNote.textContent = 'scaled to its own ±max' + (s.invert ? ' · sign flipped so “up” = El Niño-like' : '');
+      svg.appendChild(axisNote);
+
+      const hoverLine = el('line', { x1: 0, x2: 0, y1: marginT, y2: marginT + plotH, stroke: 'var(--ink-mute)', 'stroke-width': 1, 'stroke-dasharray': '2,3', opacity: 0 });
+      svg.appendChild(hoverLine);
+      const hitRect = el('rect', { x: marginL, y: marginT, width: plotW, height: plotH, fill: 'transparent' });
+      svg.appendChild(hitRect);
+
+      hitRect.addEventListener('mousemove', function (ev) {
+        const rect = svg.getBoundingClientRect();
+        const scale = W / rect.width;
+        const mx = (ev.clientX - rect.left) * scale;
+        const t = tMin + (mx - marginL) / plotW * (tMax - tMin);
+        let idx = 0, best = Infinity;
+        for (let i = 0; i < rows.length; i++) { const dd = Math.abs(rows[i].t - t); if (dd < best) { best = dd; idx = i; } }
+        const r = rows[idx];
+        const px = x(r.t);
+        hoverLine.setAttribute('x1', px); hoverLine.setAttribute('x2', px); hoverLine.setAttribute('opacity', 1);
+        const holderRect = holder.getBoundingClientRect();
+        const scrollEl = svg.closest('.chart-scroll');
+        const left = (px / scale) - scrollEl.scrollLeft + (svg.getBoundingClientRect().left - holderRect.left);
+        tooltip.style.left = left + 'px'; tooltip.style.top = (marginT + 20) + 'px'; tooltip.style.opacity = 1;
+        tooltip.innerHTML = (s.field in r)
+          ? r.year + '/' + String(r.month).padStart(2, '0') + '<br>' + s.label + ' ' + fmt(r[s.field], s.decimals) + s.unit
+          : r.year + '/' + String(r.month).padStart(2, '0') + '<br><span style="opacity:.6">no data</span>';
+      });
+      hitRect.addEventListener('mouseleave', function () {
+        hoverLine.setAttribute('opacity', 0); tooltip.style.opacity = 0;
+      });
+
+      const last = rows.filter(r => s.field in r).slice(-1)[0];
+      document.getElementById(key + 'TileVal').textContent = fmt(last[s.field], s.decimals) + s.unit;
+      document.getElementById(key + 'TileDesc').textContent = s.note;
+    }
+
+    Object.keys(SERIES).forEach(renderSeries);
+
+    const tabRow = document.getElementById('companionTabs');
+    tabRow.querySelectorAll('.tab-btn[data-series]').forEach(btn => {
+      btn.addEventListener('click', function () {
+        const key = btn.dataset.series;
+        tabRow.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.dataset.panel === key));
+      });
+    });
+  })();
+})();
+</script>
+

@@ -1,0 +1,5 @@
+*.min.json
+__pycache__/
+*.pyc
+.env
+weather_cache/

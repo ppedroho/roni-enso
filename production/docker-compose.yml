@@ -1,0 +1,83 @@
+name: roni  # pin the compose project name -- otherwise Compose derives it from
+            # this file's own directory ("production"), which would silently
+            # create a fresh production_roni_pgdata volume disconnected from
+            # the real data instead of reattaching to roni_roni_pgdata.
+
+services:
+  roni-db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: roni
+      POSTGRES_USER: roni
+      POSTGRES_PASSWORD: ${RONI_DB_PASSWORD:?set RONI_DB_PASSWORD in .env}
+    volumes:
+      - roni_pgdata:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"  # non-default, avoids clashing with anything already on 5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U roni -d roni"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Run-to-completion job, not a long-lived service -- triggered by host cron
+  # via `docker compose run --rm roni-weather` (see crontab line in README.md).
+  # GFS reruns every 6h (00/06/12/18Z); cron matches that cadence. Fetches the
+  # GFS run, writes weather_geojson/, then splices it into weather.html so
+  # roni-web always serves current data.
+  roni-weather:
+    build:
+      context: ..
+      dockerfile: production/Dockerfile
+    depends_on:
+      roni-db:
+        condition: service_healthy
+    environment:
+      WEATHER_DB_URL: postgresql://roni:${RONI_DB_PASSWORD:?set RONI_DB_PASSWORD in .env}@roni-db:5432/roni
+    volumes:
+      # weather_models.py writes here (relative to its own file location, not
+      # cwd) -- mounted twice at different paths onto the SAME host dir so
+      # splice_weather.py (running against /app/site) sees the same data
+      # without needing a second fetch or a --out-dir flag.
+      - ../pipeline/weather_geojson:/app/weather_geojson
+      - ../pipeline/weather_geojson:/app/site/weather_geojson
+      - ../site/weather.html:/app/site/weather.html
+      - roni_cache:/app/weather_cache
+
+  # Serves weather.html / roni.html over plain HTTP so they're reachable from
+  # a browser on the LAN, not just as static files on the LXC's disk. Static
+  # file server only -- no app logic, matches the "self-contained HTML" design.
+  roni-web:
+    image: python:3.12-slim
+    restart: unless-stopped
+    working_dir: /app/site
+    command: ["python", "-m", "http.server", "8000"]
+    volumes:
+      - ../site/index.html:/app/site/index.html:ro
+      - ../site/weather.html:/app/site/weather.html:ro
+      - ../site/roni.html:/app/site/roni.html:ro
+    ports:
+      - "8091:8000"  # avoids clashing with Superset's 8090 on the same LXC
+
+  # Run-to-completion job, scores past forecast runs against GDAS once their
+  # valid_time has elapsed. Runs less often than roni-weather -- see README.md
+  # for the cron line (daily is enough; verification data doesn't go stale in
+  # hours the way the forecast itself does).
+  roni-verify:
+    build:
+      context: ..
+      dockerfile: production/Dockerfile
+    command: ["python", "weather_verify.py", "--site-base", "/app/site"]
+    depends_on:
+      roni-db:
+        condition: service_healthy
+    environment:
+      WEATHER_DB_URL: postgresql://roni:${RONI_DB_PASSWORD:?set RONI_DB_PASSWORD in .env}@roni-db:5432/roni
+    volumes:
+      - roni_cache:/app/weather_cache
+      - ../site/weather.html:/app/site/weather.html
+
+volumes:
+  roni_pgdata:
+  roni_cache:

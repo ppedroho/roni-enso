@@ -1,0 +1,357 @@
+<meta charset="utf-8">
+<title>RONI/ENSO Dashboard</title>
+<style>
+  :root {
+    /* Neutral slate-blue palette. Same token names as weather.html/roni.html
+       so this page visually belongs to the same family. */
+    --page: #E2E8EE;
+    --surface: #FFFFFF;
+    --ink: #171E23;
+    --ink-2: #3A444C;
+    --ink-mute: #6B767E;
+    --grid: #C7D0D8;
+    --axis: #9CA9B3;
+    --border: rgba(23, 30, 35, 0.12);
+    --accent: #2C3A44;
+    --accent-2: #5C707C;
+    --hero-bg: #1F2933;
+    --hero-ink: #F1F4F6;
+    --hero-ink-mute: #B6C0C7;
+    --card-shadow: 0 24px 48px -20px rgba(15, 18, 22, 0.35);
+    --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    /* preview-card accent colors, reused from the dashboards' own validated
+       palettes rather than inventing new ones */
+    --wx-temp: #2a78d6;
+    --wx-mslp: #eb6834;
+    --wx-precip: #1baf7a;
+    --nino: #c0392f;
+    --nina: #1c5cab;
+    --cta-ink: var(--accent);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      --page: #0e1510;
+      --surface: #202b22;
+      --ink: #e9f2e7;
+      --ink-2: #b7c6b4;
+      --ink-mute: #7f8f7c;
+      --grid: #2c3a2e;
+      --axis: #435243;
+      --border: rgba(255, 255, 255, 0.12);
+      --accent: #7fa07d;
+      --accent-2: #9fbb9c;
+      --hero-bg: #0b120c;
+      --hero-ink: #eef4ec;
+      --hero-ink-mute: #93a690;
+      --card-shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.6);
+      --wx-temp: #3987e5;
+      --wx-mslp: #d95926;
+      --wx-precip: #199e70;
+      --nino: #e66767;
+      --nina: #3987e5;
+      --cta-ink: var(--wx-precip);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page: #0e1510;
+    --surface: #202b22;
+    --ink: #e9f2e7;
+    --ink-2: #b7c6b4;
+    --ink-mute: #7f8f7c;
+    --grid: #2c3a2e;
+    --axis: #435243;
+    --border: rgba(255, 255, 255, 0.12);
+    --accent: #7fa07d;
+    --accent-2: #9fbb9c;
+    --hero-bg: #0b120c;
+    --hero-ink: #eef4ec;
+    --hero-ink-mute: #93a690;
+    --card-shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.6);
+    --wx-temp: #3987e5;
+    --wx-mslp: #d95926;
+    --wx-precip: #199e70;
+    --nino: #e66767;
+    --nina: #3987e5;
+    --cta-ink: var(--wx-precip);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.45;
+  }
+
+  .hero {
+    background: var(--hero-bg);
+    color: var(--hero-ink);
+    padding: 56px 24px 140px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    /* faint concentric arcs, echoing the reference's background ornament,
+       built from the brand accent rather than a literal copy */
+    content: "";
+    position: absolute;
+    inset: -40% -10% auto -10%;
+    height: 640px;
+    background:
+      repeating-radial-gradient(circle at 20% 0%,
+        transparent 0, transparent 118px,
+        rgba(243, 247, 241, 0.05) 119px, rgba(243, 247, 241, 0.05) 120px);
+    pointer-events: none;
+  }
+  .hero-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--hero-ink-mute);
+    margin: 0 0 14px;
+  }
+  .hero h1 {
+    font-size: clamp(32px, 5vw, 52px);
+    line-height: 1.1;
+    margin: 0 0 18px;
+    max-width: 16ch;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .hero h1 em {
+    font-style: normal;
+    color: var(--wx-precip);
+  }
+  .hero .lede {
+    font-size: 16px;
+    color: var(--hero-ink-mute);
+    max-width: 62ch;
+    margin: 0;
+  }
+
+  .cards {
+    max-width: 1180px;
+    margin: -104px auto 0;
+    padding: 0 24px 72px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    position: relative;
+  }
+  @media (max-width: 780px) {
+    .cards { grid-template-columns: 1fr; }
+  }
+
+  .preview-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--card-shadow);
+    padding: 22px 22px 20px;
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    transition: transform 160ms ease, box-shadow 160ms ease;
+  }
+  .preview-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 32px 60px -18px rgba(15, 22, 16, 0.4);
+  }
+  .preview-card .card-eyebrow {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+  .preview-card h2 {
+    margin: 3px 0 6px;
+    font-size: 19px;
+    font-weight: 700;
+  }
+  .preview-card .card-sub {
+    font-size: 12.5px;
+    color: var(--ink-mute);
+    margin: 0 0 16px;
+    max-width: 48ch;
+  }
+
+  .stat-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat-tile {
+    flex: 1;
+    background: var(--page);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .stat-tile .stat-label {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--ink-mute);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .stat-tile .stat-value {
+    font-family: var(--mono);
+    font-size: 17px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .mini-chart { display: block; width: 100%; height: auto; }
+  .mini-chart-holder {
+    background: var(--page);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px 12px 8px;
+  }
+  .mini-chart-label {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--ink-mute);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+  .mini-chart-gridline { stroke: var(--grid); stroke-width: 1; }
+  .mini-chart-axisline { stroke: var(--axis); stroke-width: 1; }
+  .mini-chart-axis-label {
+    font-family: var(--mono);
+    font-size: 7.5px;
+    fill: var(--ink-mute);
+  }
+
+  .card-cta {
+    margin-top: 16px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--cta-ink);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .preview-card:hover .card-cta { text-decoration: underline; }
+
+  footer.src {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 24px 48px;
+    font-size: 11.5px;
+    color: var(--ink-mute);
+    font-family: var(--mono);
+  }
+</style>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="eyebrow">Monitoramento Meteorológico</div>
+    <h1>Monitoramento e previsão, <em>em um só lugar.</em></h1>
+    <p class="lede">
+      Modelo regional GFS com verificação contra a análise GDAS, e o índice histórico
+      RONI/ENSO desde 1950 — dois painéis independentes, reunidos aqui.
+    </p>
+  </div>
+</div>
+
+<div class="cards">
+  <a class="preview-card" href="weather.html">
+    <div class="card-eyebrow">Regional Weather Model</div>
+    <h2>Previsão GFS — Sul da América do Sul</h2>
+    <p class="card-sub">Precipitação, temperatura, pressão e anomalia de OLR, 0–72h, com verificação de acurácia contra GDAS.</p>
+    <div class="stat-row">
+      <div class="stat-tile">
+        <div class="stat-label">Run</div>
+        <div class="stat-value" style="color:var(--wx-temp)">00Z</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-label">Temp 2m</div>
+        <div class="stat-value" style="color:var(--wx-mslp)">24°C</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-label">RMSE +24h</div>
+        <div class="stat-value" style="color:var(--wx-precip)">1.2°C</div>
+      </div>
+    </div>
+    <div class="mini-chart-holder">
+      <div class="mini-chart-label">RMSE vs. lead time (ilustrativo), °C</div>
+      <svg class="mini-chart" viewBox="0 0 240 58">
+        <!-- y-axis: 0-3 deg C in 1deg steps; x-axis: 0-72h -->
+        <line class="mini-chart-gridline" x1="20" x2="236" y1="6" y2="6"/>
+        <line class="mini-chart-gridline" x1="20" x2="236" y1="20" y2="20"/>
+        <line class="mini-chart-gridline" x1="20" x2="236" y1="34" y2="34"/>
+        <text class="mini-chart-axis-label" x="16" y="9" text-anchor="end">3</text>
+        <text class="mini-chart-axis-label" x="16" y="23" text-anchor="end">2</text>
+        <text class="mini-chart-axis-label" x="16" y="37" text-anchor="end">1</text>
+        <text class="mini-chart-axis-label" x="16" y="49" text-anchor="end">0</text>
+        <line class="mini-chart-axisline" x1="20" x2="20" y1="6" y2="46"/>
+        <line class="mini-chart-axisline" x1="20" x2="236" y1="46" y2="46"/>
+        <text class="mini-chart-axis-label" x="20" y="56" text-anchor="start">+0h</text>
+        <text class="mini-chart-axis-label" x="128" y="56" text-anchor="middle">+36h</text>
+        <text class="mini-chart-axis-label" x="236" y="56" text-anchor="end">+72h</text>
+        <polyline points="24,38 44,34 64,32 84,29 104,27 124,23 144,21 164,19 184,18 204,16 224,15"
+          fill="none" stroke="var(--wx-precip)" stroke-width="2"/>
+      </svg>
+    </div>
+    <div class="card-cta">Abrir painel de tempo →</div>
+  </a>
+
+  <a class="preview-card" href="roni.html">
+    <div class="card-eyebrow">ENSO / Climate Index</div>
+    <h2>RONI — Relative Oceanic Niño Index</h2>
+    <p class="card-sub">Série histórica 1950–2026, projeção estatística, índices companheiros (TSM, OLR, SOI) e tabela de episódios El Niño/La Niña.</p>
+    <div class="stat-row">
+      <div class="stat-tile">
+        <div class="stat-label">MJJ 2026</div>
+        <div class="stat-value" style="color:var(--nino)">+0.98</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-label">Status</div>
+        <div class="stat-value" style="font-size:12.5px">Warm</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-label">Episódios</div>
+        <div class="stat-value">44</div>
+      </div>
+    </div>
+    <div class="mini-chart-holder">
+      <div class="mini-chart-label">RONI, últimas 8 estações, °C</div>
+      <svg class="mini-chart" viewBox="0 0 240 58">
+        <!-- real data: OND25 -0.98, NDJ25 -1.04, DJF26 -0.91, JFM26 -0.76,
+             FMA26 -0.44, MAM26 -0.04, AMJ26 +0.49, MJJ26 +0.98 -->
+        <line class="mini-chart-gridline" x1="20" x2="236" y1="8" y2="8"/>
+        <line class="mini-chart-gridline" x1="20" x2="236" y1="26" y2="26"/>
+        <line class="mini-chart-gridline" x1="20" x2="236" y1="44" y2="44"/>
+        <text class="mini-chart-axis-label" x="16" y="11" text-anchor="end">+1</text>
+        <text class="mini-chart-axis-label" x="16" y="29" text-anchor="end">0</text>
+        <text class="mini-chart-axis-label" x="16" y="47" text-anchor="end">-1</text>
+        <line class="mini-chart-axisline" x1="20" x2="20" y1="8" y2="44"/>
+        <line class="mini-chart-axisline" x1="20" x2="236" y1="26" y2="26"/>
+        <text class="mini-chart-axis-label" x="20" y="56" text-anchor="start">OND 25</text>
+        <text class="mini-chart-axis-label" x="236" y="56" text-anchor="end">MJJ 26</text>
+        <polyline points="24,43.6 54,44.7 84,42.4 114,39.7 144,33.9 174,26.7 204,17.2 234,8.4"
+          fill="none" stroke="var(--nino)" stroke-width="2"/>
+      </svg>
+    </div>
+    <div class="card-cta">Abrir índice RONI/ENSO →</div>
+  </a>
+</div>
+
+<footer class="src">
+  RONI/ENSO Dashboard · dados: NOAA NOMADS (GFS/GDAS), NOAA PSL, ERSSTv5.
+</footer>

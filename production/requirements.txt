@@ -1,0 +1,8 @@
+cfgrib
+xarray
+matplotlib
+psycopg2-binary
+python-dotenv
+scipy
+netcdf4
+numpy
